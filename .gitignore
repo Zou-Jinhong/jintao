@@ -1,0 +1,14 @@
+node_modules/
+.work/
+.cache/
+dist/
+*.blend1
+*.kra~
+*.log
+*.zip
+*.docx
+*.pdf
+assets/yard.glb
+*~
+/金桃*.html
+

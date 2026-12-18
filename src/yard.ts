@@ -1,0 +1,110 @@
+import * as T from 'three'
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+import ground from '../assets/sand.png'
+import girl from '../assets/mopan.png'
+import yard from '../assets/yard.gz?url'
+import {clear,clamp,type Point} from './physics'
+import {makeBow} from './bow'
+const V=T.Vector3
+export async function createYard(canvas:HTMLCanvasElement){
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false})
+ renderer.shadowMap.enabled=true
+ renderer.shadowMap.type=T.PCFSoftShadowMap
+ renderer.shadowMap.autoUpdate=true
+ const scene=new T.Scene(), camera=new T.PerspectiveCamera(36,16/9,.08,90)
+ scene.add(camera)
+ const animateBow=makeBow(camera)
+ const tex=new T.TextureLoader()
+ const [sprite,sand,model]=await Promise.all([tex.loadAsync(girl),tex.loadAsync(ground),
+   fetch(yard).then(r=>new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(data=>new GLTFLoader().parseAsync(data,''))])
+ scene.background=new T.Color('#ffdeb1')
+ scene.fog=new T.FogExp2(0xffdfae,.012)
+ model.scene.traverse(o=>{
+   if(o instanceof T.Mesh){
+     o.castShadow=true;o.receiveShadow=true
+     o.material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+   }
+ })
+ scene.add(model.scene)
+ sand.wrapS=sand.wrapT=T.RepeatWrapping;sand.repeat.set(9,9)
+ const soil=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshLambertMaterial({map:sand}))
+ soil.rotation.x=-Math.PI/2;soil.receiveShadow=true
+ scene.add(soil)
+ const sun=new T.DirectionalLight(0xffe5bd,2.4)
+ sun.castShadow=true;sun.position.set(-12,14,6)
+ Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,far:46})
+ sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;sun.shadow.bias=-.00025
+ scene.add(sun,new T.HemisphereLight(0xfff6f5,0x997b96,1.39))
+ sprite.colorSpace=T.SRGBColorSpace
+ sprite.magFilter=sprite.minFilter=T.NearestFilter
+ sprite.generateMipmaps=false;sprite.repeat.set(1/6,1/4)
+ const hero=new T.Sprite(new T.SpriteMaterial({map:sprite,alphaTest:.2,fog:false}))
+ hero.material.depthTest=false;hero.renderOrder=5
+ hero.scale.setScalar(2.38);hero.center.set(.5,.035);scene.add(hero)
+ const shade=new T.Mesh(new T.CircleGeometry(.53,24),new T.MeshBasicMaterial({color:0x3b1921,transparent:true,opacity:.42}))
+ shade.rotation.x=-Math.PI/2;shade.scale.y=.56;scene.add(shade)
+ const petals=new T.InstancedMesh(new T.PlaneGeometry(.095,.05),new T.MeshBasicMaterial({color:0xffac84,side:T.DoubleSide}),85)
+ scene.add(petals)
+ const tmp=new T.Object3D()
+ const arrows:T.Group[]=[]
+ const shaft=new T.CylinderGeometry(.014,.018,.84,6),point=new T.ConeGeometry(.03,.12,6),feather=new T.BoxGeometry(.008,.16,.084)
+ const shaftMat=new T.MeshBasicMaterial({color:0x542728}),headMat=new T.MeshBasicMaterial({color:0x262730}),tailMat=new T.MeshBasicMaterial({color:0xffebbb})
+ function shoot(){
+   const g=new T.Group()
+   const body=new T.Mesh(shaft,shaftMat),tip=new T.Mesh(point,headMat),tail=new T.Mesh(feather,tailMat)
+   body.position.y=-.45;tip.position.y=-.03;tail.position.y=-.77
+   g.add(body,tip,tail);scene.add(g);arrows.push(g)
+ }
+ let facing=3,walk=0
+ const pos=hero.position
+ function reset(){
+   for(const arrow of arrows)scene.remove(arrow)
+   arrows.length=0;pos.set(0,.052,5.45);facing=3
+   camera.position.set(1.5,10.3,15.4);focus.set(0,.55,1.92)
+ }
+ function move(dx:number,dz:number,dt:number){
+   const speed=dt*4.5/Math.max(1,Math.hypot(dx,dz))
+   if(clear(pos.x+dx*speed,pos.z))pos.x+=dx*speed
+   if(clear(pos.x,pos.z+dz*speed))pos.z+=dz*speed
+   if(dx||dz){walk+=dt;facing=Math.abs(dx)>Math.abs(dz)?dx<0?1:2:dz<0?3:0}
+   else walk=0
+ }
+ const focus=new V(),eye=new V(),temp=new V()
+ const project=(x:number,y:number,z:number)=>{
+   const v=temp.set(x,y,z).project(camera)
+   return [(v.x+1)*50,(1-v.y)*50]
+ }
+ function render(dt:number,time:number,target:number,zoom:boolean,drawing:boolean,held:number){
+    animateBow(held,drawing,time)
+    const w=Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.7,2048/canvas.clientWidth))
+    if(w&&Math.abs(canvas.width-w)>1)renderer.setSize(w,Math.round(w*9/16),false)
+    const t=1-Math.exp(-dt*(zoom?11:6))
+    const x=pos.x,z=pos.z
+    eye.set(clamp(x*.79,-6,6)+1.5,10.3,clamp(z*.69,-4,4)+11.65)
+    temp.set(clamp(x*.79,-6,6),.55,clamp(z*.69,-4,4)-1.85)
+    hero.visible=!zoom||(drawing&&held<.15)
+    if(zoom&&(!drawing||held>.12)){eye.set(target,1.75,-.22);temp.set(target,1.58,-4.97)}
+    camera.position.lerp(eye,t);focus.lerp(temp,t);camera.lookAt(focus)
+    camera.updateMatrixWorld()
+    shade.position.set(x,.077,z)
+    const row=drawing?2:facing,frame=drawing?4:walk?[0,1,2,3][Math.floor(walk*8)%4]:0
+    sprite.offset.set(frame/6,(3-row)/4)
+    hero.scale.y=2.38+Math.sin(time*3)*.023
+    for(let i=0;i<petals.count;i++){
+      tmp.position.set((i*23.49+time*.71)%20-10,7-(time*.51+i*.67)%7,(i*37.24+time*.3)%15-8)
+      tmp.rotation.set(i+time,2*i+time*1.8,time+i*.27)
+      tmp.updateMatrix();petals.setMatrixAt(i,tmp.matrix)
+    }
+    petals.instanceMatrix.needsUpdate=true;renderer.render(scene,camera)
+    renderer.shadowMap.autoUpdate=false
+ }
+ function place(a:Point,b:Point){
+   const arrow=arrows[arrows.length-1]
+   arrow.position.copy(b)
+   arrow.quaternion.setFromUnitVectors(new V(0,1,0),new V(b.x-a.x,b.y-a.y,b.z-a.z).normalize())
+ }
+ reset()
+ function removeMiss(){const a=arrows.pop();if(a)scene.remove(a)}
+ return {pos,move,render,reset,shoot,place,project,removeMiss}
+}
+

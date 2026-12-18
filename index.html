@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>金桃 · 凉州之战</title></head>
+<body><main id="game">
+<canvas id="world"></canvas>
+<section id="home">
+<div id="leaves"></div>
+<div class="menu">
+<h1>金桃<span>序章</span></h1>
+<h2><i></i>凉州之战<i></i></h2>
+<nav>
+<button class="primary" id="play">开始游戏</button>
+<button id="how">操作指南</button>
+<button id="about">关于作品</button>
+</nav></div>
+<footer>改编自杨晚晴小说《金桃》</footer>
+<small>WEB DEMO　·　v0.1</small>
+</section>
+<section id="hud" hidden>
+<header><div class="chapter">岁丰时泰</div><span>阿了家小院</span></header>
+<div id="stats"><b id="arrows"></b><span id="score"></span></div>
+<div id="wind"></div><div id="marker">⌄</div>
+<div id="sight" hidden><div id="reticle"></div><div id="dot"></div>
+<div id="meters"><label>拉力 <em></em><span></span></label><label>屏息 <em></em><span></span></label></div></div>
+<div id="flash"></div><div id="hint"></div>
+<button id="draw">拉弓</button>
+<div id="pad"><div></div></div>
+</section>
+<aside><button id="sound" aria-label="开启声音"></button><button id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button><button id="pause" hidden aria-label="暂停"><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14M16 5v14"/></svg></button></aside>
+<section id="dialog" hidden><article></article></section>
+</main><script type="module" src="/src/main.ts"></script></body></html>

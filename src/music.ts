@@ -1,0 +1,29 @@
+let audio:AudioContext|undefined
+let step=0
+// Variations on the rising "相见" phrase from the design notes.
+const melody=[0,2,7,9,null,null,7,null,9,12,14,12,9,null,null,null,7,9,7,2,4,null,2,null,0,2,7,9,7,null,2,null]
+export function note(freq:number,len=.65,vol=.04,delay=0,end=freq){
+ if(!audio||audio.state!=='running')return
+ const start=audio.currentTime+delay
+ const osc=audio.createOscillator(),gain=audio.createGain()
+ osc.type='triangle';osc.frequency.value=freq;osc.frequency.exponentialRampToValueAtTime(end,start+len)
+ gain.gain.setValueAtTime(.0001,start)
+ gain.gain.exponentialRampToValueAtTime(vol,start+.012)
+ gain.gain.exponentialRampToValueAtTime(.0001,start+len)
+ osc.connect(gain).connect(audio.destination);osc.start(start);osc.stop(start+len)
+}
+export function sound(on:boolean){
+ if(!on){audio?.suspend();return}
+ if(!audio){
+   audio=new AudioContext()
+   setInterval(()=>{
+     if(audio?.state!=='running')return
+     const n=melody[step%melody.length]
+     if(n!==null){note(220*2**(n/12),1.8,.049);note(440*2**(n/12),.45,.009)}
+     if(!(step%4))note([110,82.41,98,92.5][step/4%4],3.4,.036)
+     step++
+   },620)
+ }
+ audio.resume()
+}
+
