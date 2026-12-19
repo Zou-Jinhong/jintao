@@ -1,5 +1,7 @@
 let audio:AudioContext|undefined
 let step=0
+let mood:'yard'|'street'|'dance'|'alarm'|'quiet'='yard'
+export function score(next:typeof mood){mood=next;step=0}
 // Variations on the rising "相见" phrase from the design notes.
 const melody=[0,2,7,9,null,null,7,null,9,12,14,12,9,null,null,null,7,9,7,2,4,null,2,null,0,2,7,9,7,null,2,null]
 export function note(freq:number,len=.65,vol=.04,delay=0,end=freq){
@@ -18,6 +20,13 @@ export function sound(on:boolean){
    audio=new AudioContext()
    setInterval(()=>{
      if(audio?.state!=='running')return
+     if(mood==='quiet'||mood==='dance')return
+     if(mood==='street'||mood==='alarm'){
+       const dark=mood==='alarm'
+       for(const [j,f] of [1,1,1.122,1].entries())
+          note((dark?86:330)*f,.18,j%2?.025:.054,j*.155,dark?37:330*f)
+       if(dark)return
+     }
      const n=melody[step%melody.length]
      if(n!==null){note(220*2**(n/12),1.8,.049);note(440*2**(n/12),.45,.009)}
      if(!(step%4))note([110,82.41,98,92.5][step/4%4],3.4,.036)

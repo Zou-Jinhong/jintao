@@ -1,0 +1,199 @@
+import * as T from 'three'
+import {district} from './district'
+import {Gait} from './motion'
+import {clamp} from './physics'
+import {note,score} from './music'
+
+type Line=[string,string]
+const by=(id:string)=>document.getElementById(id)!
+export function festival(renderer:T.WebGLRenderer,sand:T.Texture,exit:()=>void,returnHome:()=>void){
+ const {scene,hero,prince,animate}=district(sand)
+ const camera=new T.PerspectiveCamera(38,16/9,.1,75)
+ const gait=new Gait(),pos=hero.root.position,friend=prince.root.position
+ const script=by('script'),action=by('talk'),caption=by('caption'),guide=by('objective')
+ let mode:'street'|'parade'|'alarm'|'run'|'gate'='street'
+ let timer=0,t=0,stage=0,breath=100,gift=false,homecoming=false,beat=-1
+ let after=()=>{},lines:Line[]=[],read=-1
+ const points=[
+   {x:2.7,z:12,name:'街口的拒马'},
+   {x:-2.95,z:8,name:'酒肆 · 柘枝舞'},
+   {x:3.22,z:2,name:'武具摊 · 匕首'},
+   {x:0,z:-7.65,name:'广场 · 五方狮子舞'}
+ ]
+ const names=['胡城外','市城酒肆','武具摊','巡游广场']
+ const target=()=>points[stage]
+ function say(list:Line[],done=()=>{}){
+   lines=list;after=done;read=-1;advance()
+ }
+ function advance(){
+   read++
+   if(read>=lines.length){read=-1;script.hidden=true;after();return}
+   if(lines[read][0]==='阿了家')homecoming=true
+   script.hidden=false
+   by('speaker').textContent=lines[read][0]
+   by('speech').textContent=lines[read][1]
+   by('answers').replaceChildren()
+   by('more').hidden=false
+ }
+ function choose(title:string,text:string,options:[string,()=>void][]){
+   say([[title,text]])
+   by('more').hidden=true
+   for(const [name,fn] of options){
+     const b=document.createElement('button');b.textContent=name
+     b.onclick=()=>{read=-1;script.hidden=true;fn()}
+     by('answers').append(b)
+   }
+ }
+ function reset(){
+   stage=t=timer=0;homecoming=false;mode='street';beat=-1;gift=false;gait.reset()
+   pos.set(0,.08,14.6);friend.set(1.2,.08,14)
+   camera.position.set(0,8.3,24)
+   score('street');renderer.shadowMap.needsUpdate=true
+   say([['伊嗣','你放心吧，玛纳不在。今天就我们两个。'],['伊嗣','就当是……就当是陪我好了。'],['莫潘','我原想问，他怎么有空来看狮子舞。可他这么一说，我只好低头去理早就理好的裙摆。'],['莫潘','我们走吧。']])
+ }
+ function visit(){
+   switch(stage){
+    case 0:say([
+      ['莫潘','一路上，不断有人把手按在心口，向他行礼。出了胡城，终于没人认得他了。他的肩膀也松了下来。'],
+      ['莫潘','阿了说，胡城里的粟特人会为你而战。'],
+      ['伊嗣','我只是个保证。人们看见萨珊王族的血，总觉得神还站在他们那一边。'],
+      ['莫潘 · 心声','若真有神灵眷顾，怎么会丢了江山？我没问出口。街面上多了几排拒马，我们只好挨得更近。'],
+      ['伊嗣','昨天又交锋了一次。莫潘，你能用算学算出炮弹的落点。可我不想让你的手沾上血。弄脏了，就回不去了。'],
+      ['莫潘','我有要守护的东西啊。赤手空拳是什么也守护不了的。'],
+      ['伊嗣','所以，算学是你的武器。真羡慕你，还有可以守护的东西。']
+    ],()=>stage++);break
+    case 1:say([
+      ['莫潘','难道你没有吗？'],
+      ['伊嗣','我？我不配。莫潘，我骗了你。那一夜，我连一个敌人也没遇上。'],
+      ['伊嗣','我怕杀人，更怕被杀。这样的人，有什么资格说守护呢？'],
+      ['莫潘 · 心声','我想把刚才那句话收回来。他已经转过脸去，问我听没听见乐声。'],
+      ['伊嗣','“鼓催残拍腰身软，汗透罗衣雨点花。”这柘枝舞跳得好！'],
+      ['莫潘','伊嗣，你不是要带我去看狮子舞吗？'],
+      ['伊嗣','鼓声都没响呢，还早还早。'],
+      ['莫潘 · 心声','可鼓声早就填满了我的耳朵。我看着他跟着拍子敲桌面，忽然有些心痛。']
+    ],()=>stage++);break
+    case 2:say([
+      ['市城 · 武具摊','汉语、粟特语、突厥语。摊主换了三种话招呼客人，算机咔嗒一响，吞进了一截帛。'],
+      ['莫潘 · 心声','那柄大马士革匕首，连鞘上的花纹都同我的一样。乌玛依曾说，暴力有时也是一种慈悲。如今她就在城外。'],
+      ['伊嗣','怎么，看上什么好东西了？']
+    ],()=>choose('莫潘','我摸了摸腰间的刀鞘，想起酒肆里的话。',[
+      ['买下，送给伊嗣',()=>{gift=true;say([['莫潘','拿着。有朝一日你有了可以守护的东西，可不能赤手空拳啊。'],['伊嗣','……好。'],['莫潘 · 心声','他低头摸着刀鞘上凸起的纹饰。那一声“好”，轻得我几乎没听见。']],()=>stage++)}],
+      ['把匕首放回去',()=>say([['莫潘 · 心声','他说他怕杀人。我把刀放了回去，伸手拽了拽他空着的衣袖。']],()=>stage++)]
+    ]));break
+    case 3:mode='parade';timer=0;beat=-1;score('dance')
+     pos.set(-.57,.1,-8);friend.set(.78,.1,-8);gait.reset();break
+   }
+ }
+ function checkpoint(){
+    mode='run';timer=0;breath=100;beat=-1
+    pos.set(0,.1,-8);friend.set(.5,.1,-6.1)
+    score('alarm')
+ }
+ function gate(){
+   mode='gate';score('quiet')
+   pos.set(-.2,.09,-16.7);friend.set(1.08,.09,-16.7)
+   camera.position.set(0,6.5,-7)
+   say([
+     ['莫潘','是，呼——是突骑施人攻来了……'],
+     ['伊嗣','全城动员的战鼓。狮子的经纬里，没有编进这样的节奏吧。'],
+     ['莫潘','刚才一定有人被狮子踩伤了，还有人……'],
+     ['伊嗣','莫潘，这是战争啊。'],
+     ['胡城门','“我是萨珊的伊嗣！” 他喊了两遍。先前向他按胸行礼的那些人，此刻没有一个回头。'],
+     ['玛纳','伊嗣大人，玛纳来接你了。'],
+     ['莫潘 · 心声',gift?'铃声响过，人群中让出一条路。伊嗣送我进门的那只手还在发颤。他始终没拔我送的刀。':'铃声响过，人群中让出一条路。握着我的那只手还在发颤。是这双空着的手，把我从人潮里拉了出来。'],
+     ['莫潘','玛纳的刀尖在滴血。伊嗣，这也是战争吗？'],
+     ['伊嗣','……'],
+     ['阿了家','伊嗣摇了摇头。回到小院，翟嫂和欢儿都在。莫潘上楼，从衣柜里取出了那张长弰弓。'],
+     ['伊嗣','莫潘，这是唐人的战争，不是我们的。'],
+     ['莫潘','翟嫂，这胡城外是你的族人。'],
+     ['翟嫂','我只有阿了、欢儿和你。没有族人。']
+   ],()=>choose('胡城 · 去留','早晨我站在这里，还以为只要把风向、距离、拉力都算进去，就不会射偏。',[
+    ['背弓去算城',()=>finish(true)],['留下守胡城',()=>finish(false)]
+   ]))
+ }
+ function finish(leave:boolean){
+    say([['玛纳','不是死亡在追逐着你，而是你在追逐着死亡。'],
+      [leave?'算城方向 · 原著路线':'胡城 · 改编支线',leave?'欢儿叫了声桃儿姐姐。和今早一样。我怕一回头就再走不了，只把肩上的箭囊又扶了扶。':'我把弓靠在门边，和翟嫂一道去闩门。门闩只差半寸就能合上，外头又有人敲了两下。'],
+      ['本次试玩至此',leave?'城外，战鼓还在响。':'门里门外，一时都没有人说话。']
+    ],exit)
+ }
+ function interact(){
+   if(read!==-1){if(!by('more').hidden)advance();return}
+   if(mode==='street'&&near())visit()
+ }
+ function near(){return Math.hypot(pos.x-target().x,pos.z-target().z)<2.35}
+ function update(dt:number,ax:number,az:number){
+   const canvas=renderer.domElement
+   const w=Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.55,1760/canvas.clientWidth))
+   if(w&&Math.abs(canvas.width-w)>1)renderer.setSize(w,Math.round(w*9/16),false)
+   t+=dt
+   const speaking=read!==-1
+   if(!speaking)timer+=dt
+   const run=mode==='run',show=mode==='parade'||mode==='alarm',panic=mode==='alarm'||run||mode==='gate'
+   by('city').classList.toggle('alarm',panic)
+   if(homecoming){
+     by('districtName').textContent='阿了家小院'
+     by('destination').hidden=guide.hidden=action.hidden=caption.hidden=by('pad').hidden=true
+     returnHome()
+     return
+   }
+   const s=target()
+   let message=''
+   caption.hidden=true;action.hidden=true;guide.hidden=speaking
+   by('pad').hidden=speaking||show||mode==='gate'
+   by('districtName').textContent=mode==='gate'?'胡城门':run?'人潮':names[stage]
+   if(mode==='street'){
+      if(speaking){
+        friend.lerp(new T.Vector3(pos.x+(pos.x>1.8?-1:1)*1.44,.08,pos.z),1-Math.exp(-dt*6))
+      }else{
+        gait.step(pos,ax,az,dt,(x,z)=>Math.abs(x)<(z>11.45&&z<12.55?2.86:4.04)&&z>=-9.6&&z<16)
+        const off=pos.x>1.8?-1:1
+        friend.lerp(new T.Vector3(clamp(pos.x+off*1.14,-3.85,3.85),.08,pos.z+.46),1-Math.exp(-dt*5))
+        action.hidden=!near()
+        message=near()?'E　'+s.name:'前往 '+s.name+'　'+(s.z<pos.z-1?'↑ ':s.z>pos.z+1?'↓ ':'')+(s.x>pos.x+1?'→':s.x<pos.x-1?'←':'')
+      }
+   }else if(show){
+      const tick=Math.floor(timer*(panic?6:2))
+      if(!speaking&&beat!==tick){
+        beat=tick
+        note(panic?115:138,.43,panic?.24:.13,0,38)
+      }
+      if(!speaking){
+        caption.hidden=false
+        caption.textContent=panic?'咚。咚咚。咚咚咚。':timer<2.3?'岁丰仍节俭，时泰更销兵。':'圣念长如此，何忧不太平。'
+        if(!panic&&timer>5.3)say([
+           ['伊嗣','这就是凉州的五方狮子舞。每一头，都有十二台岚气热机，照着事先编好的经纬听鼓起舞。'],
+           ['伊嗣','莫潘，我有一件事要告诉你。镜塔里传来消息，说——']
+        ],()=>{mode='alarm';timer=0;score('alarm')})
+        if(panic&&timer>1.95)say([['伊嗣','我们走！'],['莫潘 · 心声','他的手死死钳住了我的手腕。四面都是人。只有这一点力气，始终朝着同一个方向。']],()=>choose('狮变 · 跟紧伊嗣','往画面下方跑，用左右方向调整。别让两人之间的金线拉得太长。',[['抓住他的手',checkpoint]]))
+      }
+   }else if(run&&!speaking){
+     friend.set(Math.sin(timer*1.42)*2.21,.1,-6.12+timer*3.16)
+     const push=Math.sin(timer*2.7)*.085+Math.sin(timer*4.1)*.055
+     gait.step(pos,ax+push,az,dt,(x,z)=>Math.abs(x)<3.95&&z>=-9&&z<15.6&&z<friend.z-1.08,5.2)
+     const gap=pos.distanceTo(friend)
+     breath=clamp(breath+dt*(gap>2.55?-28:5),0,100)
+     message='↓ 跟紧伊嗣　·　出口 '+Math.max(0,Math.ceil(14-pos.z))+' 米　·　气力 '+Math.ceil(breath)
+     if(pos.z>=14&&breath>0){gate();return}
+     else if(breath<=0||timer>9.8)choose('人潮','掌心一空。人群又把我推回原处。',[['重新抓住他的手',checkpoint],['跟随伊嗣离开',gate]])
+   }
+   if(mode==='gate'&&read>=5)friend.set(1.34,.08,-16.65)
+   const right=friend.x>pos.x
+   hero.pose(speaking?right?2:1:show?3:gait.face,speaking||show?0:gait.frame)
+   prince.pose(speaking?right?1:2:run?0:show?3:gait.face,speaking||show?0:run?1+Math.floor(t*10)%8:gait.frame)
+   guide.textContent=message;guide.hidden=!message
+   animate(t,show?timer:-1,run?timer:-1,panic,mode==='gate')
+   const z=show?-11.68:pos.z+(run?1.42:speaking?1.15:-.84)
+   const x=show?0:speaking?(pos.x+friend.x)*.41:pos.x*.5
+   camera.position.lerp(new T.Vector3(x,show?6.2:speaking?5.9:8.3,z+(show?11.4:speaking?9:10.6)),1-Math.exp(-dt*6))
+   camera.lookAt(x,show?1.36:speaking?1.02:.58,z);camera.updateMatrixWorld()
+   const mark=by('destination')
+   mark.hidden=mode!=='street'||speaking
+   if(!mark.hidden){
+      const v=new T.Vector3(s.x,1.35,s.z).project(camera)
+      mark.style.left=clamp((1+v.x)*50,6,94)+'%';mark.style.top=clamp((1-v.y)*50,17,80)+'%'
+   }
+   renderer.render(scene,camera);renderer.shadowMap.autoUpdate=false
+ }
+ return {reset,interact,update}
+}

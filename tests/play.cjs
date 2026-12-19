@@ -56,7 +56,22 @@ fs.mkdirSync('.work',{recursive:true})
   assert.equal(await p.textContent('#score'),'0 环')
   await press('Escape');await p.getByText('返回标题').click()
   await p.waitForSelector('#home')
+  await p.click('#play')
+  await p.waitForSelector('#hud')
+  for(let i=0;i<6;i++){
+    await p.waitForSelector('#marker:visible')
+    await p.keyboard.down('Space')
+    await p.waitForSelector('#sight:visible')
+    await p.keyboard.up('Space')
+    await p.waitForSelector('#hint:text("共六箭")')
+  }
+  await p.getByText('收弓赴约').click()
+  await p.getByText('去市城').click()
+  await p.waitForSelector('#script:visible')
+  assert.equal(await p.textContent('#speaker'),'伊嗣')
+  console.log('Training to market OK')
   assert.deepEqual(errors,[])
   console.log('Passed',browser.version())
  }finally{await browser.close()}
 })()
+

@@ -1,0 +1,20 @@
+#city{position:absolute;inset:0;color:#fff0cf;pointer-events:none;background:linear-gradient(#23142161,transparent 16% 78%,#160f1e62);font:1.4cqw KaiTi}
+#city button{pointer-events:auto}
+#script{pointer-events:auto;position:absolute;inset:auto 13% 4%;min-height:23%;padding:1.35cqw 2.8cqw 2cqw;background:linear-gradient(105deg,#14202afa,#261b21f0);border:1px solid #e5b876;box-shadow:0 0 0 .26cqw #20191a,0 0 0 .31cqw #e2a456,0 .7cqw 2cqw #13091688}
+#speaker{font:1.95cqw Ma;color:#ffcc79;letter-spacing:.14em}
+#speech{font:1.54cqw/1.7 KaiTi;margin:.48cqw 0}
+#more{position:absolute;bottom:.65cqw;right:2cqw;font:1.19cqw KaiTi;color:#f3c980}
+#answers{display:flex;justify-content:center;gap:1.1cqw}
+#answers button,#talk{border:1px solid #e3af75;background:#822c22;padding:.65cqw 1.4cqw;font-weight:bold;box-shadow:0 .22cqw .6cqw #07071045}
+#talk{position:absolute;right:4%;bottom:8%;min-width:8cqw;font:1.7cqw KaiTi;padding:1cqw}
+#objective,#caption,#destination{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#131824df;padding:.8cqw 1.6cqw;border-block:1px solid #ecbc82}
+#caption{font:2cqw Ma;bottom:9%}
+#destination{background:transparent;bottom:auto;border:none;color:#ffe29b;padding:0;filter:drop-shadow(0 0 .25cqw #451909);transform:translate(-50%,-80%);animation:pulse .72s infinite alternate;font:bold 2.6cqw serif}
+#city.alarm{box-shadow:inset 0 0 10cqw #a52116a3}
+#pad{z-index:1}
+#dialog{z-index:4}
+#home nav{gap:.36cqw}
+#home h2{margin-bottom:3.55cqw}
+#city header{font:1.35cqw KaiTi}
+#world{display:block}
+#game.aiming #world{cursor:none}

@@ -1,4 +1,8 @@
 import './style.css'
+import './festival.css'
+import {binding} from './motion'
+import {festival} from './festival'
+import {score} from './music'
 import {createYard} from './yard'
 import {note,sound} from './music'
 import {atLine,clamp,flight,lanes,plane,power,rings,type Point} from './physics'
@@ -6,6 +10,18 @@ import {atLine,clamp,flight,lanes,plane,power,rings,type Point} from './physics'
 const el=(id:string)=>document.getElementById(id)!
 const home=el('home'),hud=el('hud'),dialog=el('dialog'),canvas=el('world') as HTMLCanvasElement
 const keys=new Set<string>()
+let town:ReturnType<typeof festival>|undefined
+let inTown=false
+function enterCity(){
+ closePanel()
+ town??=festival(yard.renderer,yard.sand,title,yard.homecoming)
+ inTown=playing=true;phase='walk'
+ home.hidden=hud.hidden=true;el('city').hidden=el('pause').hidden=false
+ el('game').classList.remove('aiming')
+ town.reset()
+}
+el('more').onclick=el('talk').onclick=()=>town?.interact()
+el('script').onclick=e=>{if(!(e.target instanceof HTMLButtonElement))town?.interact()}
 let yard:Awaited<ReturnType<typeof createYard>>
 let playing=false,muted=false,ready=false,loading=false
 let time=0,held=0,breath=4,wind=0,dx=0,dy=0,joyX=0,joyY=0
@@ -45,32 +61,40 @@ function popup(title:string,text:string,...buttons:Action[]){
  back=buttons[0][1]
 }
 function guide(){
- popup('操作指南','<dl><dt>W A S D　方向键</dt><dd>在小院行走</dd><dt>按住鼠标右键</dt><dd>在朱框内拉弓，移鼠瞄准</dd><dt>松开右键或点左键</dt><dd>撒放，金点为预计落点</dd><dt>Shift　最长 4 秒</dt><dd>屏息，减轻准星晃动</dd><dt>R　／　Esc</dt><dd>重新训练　／　暂停</dd></dl><p>也可按住空格，用方向键微调。触屏按住「拉弓」拖动，松手射出。六箭满分三十环。</p>',['返回',playing?pause:closePanel])
+ popup('操作指南','<dl><dt>W A S D　方向键</dt><dd>在小院行走</dd><dt>按住鼠标右键</dt><dd>在朱框内拉弓，移鼠瞄准</dd><dt>松开右键或点左键</dt><dd>撒放，金点为预计落点</dd><dt>Shift　最长 4 秒</dt><dd>屏息，减轻准星晃动</dd><dt>R　／　Esc</dt><dd>重新训练　／　暂停</dd></dl><p>空格拉弓，方向键微调。触屏按住「拉弓」拖动，松手撒放。市城中按 E 调查，点击对白或按空格继续。</p>',['返回',playing?pause:closePanel])
 }
 el('how').onclick=guide
-el('about').onclick=()=>popup('关于作品','<p>改编自杨晚晴的小说《金桃》。</p><p>丰收庆典这天，莫潘还在阿了家的小院里练弓。距离、风向、拉力……算师要写满一卷算帛的事，她只需吐半口气。</p><p>本次试玩收录序章「岁丰时泰」的靶场。<br>题字字体　马善政毛笔楷书（OFL）<br>封面　AI 生成插画　　音乐　「相见」变奏</p>',['返回',closePanel])
+el('about').onclick=()=>popup('关于作品','<p>改编自杨晚晴的小说《金桃》。</p><p>丰收庆典这天，莫潘还在阿了家的小院里练弓。距离、风向、拉力……算师要写满一卷算帛的事，她只需吐半口气。</p><p>本次试玩从小院练弓延伸至市城庆典、狮变和胡城去留。<br>题字字体　马善政毛笔楷书（OFL）<br>封面　AI 生成插画　　音乐　「相见」变奏</p>',['返回',closePanel])
 function title(){
+ inTown=false;score('yard');el('city').hidden=el('pad').hidden=true
+ el('game').classList.remove('aiming')
  playing=false;closePanel();home.hidden=false;hud.hidden=true;el('pause').hidden=true
 }
 function pause(){
  if(!playing)return
+ if(inTown){
+   popup('暂停','<p>用 WASD 或方向键走动，靠近金色标记按 E。按空格、回车或点击对白继续。狮变后向下跑，跟紧伊嗣。</p>',['继续游戏',closePanel],['返回标题',title])
+   return
+ }
  if(phase==='draw'){phase='walk';held=0}
  popup('暂停','<p style="text-align:center">阿了家小院　·　已射 '+scores.length+' 箭　共 '+total()+' 环</p>',['继续游戏',closePanel],['操作指南',guide],['返回标题',title])
 }
 el('pause').onclick=pause
 function start(){
+ inTown=false;score('yard');el('city').hidden=true
  joyX=joyY=0
  yard.reset();shot=0;scores=[];phase='walk';since=held=0;breath=4
  el('flash').textContent='';hud.hidden=false;home.hidden=true;playing=true
  el('pause').hidden=false;closePanel();stats()
 }
-el('play').onclick=async()=>{
+el('chapter').onclick=el('play').onclick=async e=>{
+ const skip=e.currentTarget===el('chapter')
  if(loading)return
  loading=true;el('play').textContent='入院中…'
  try{
    sound(!muted)
    if(!ready){yard=await createYard(canvas);ready=true}
-   start()
+   if(skip)enterCity();else start()
  }catch(e){
    console.error(e)
    popup('小院载入失败','<p>请用支持 WebGL 2 的新版 Chrome 或 Edge 打开，并确认浏览器已启用图形加速。</p>',['返回',title])
@@ -81,7 +105,7 @@ function stats(){
  el('score').textContent=total()+' 环'
 }
 function ending(){
- popup('岁丰时泰','<p>“……桃儿姐姐！桃儿姐姐！”</p><p>莫潘放下长弰弓。翟嫂牵着欢儿走到她面前，催她上楼换衣裳。今日市城有庆典，楼下还有一位“大人物”在等她。</p><p>是伊嗣。他正对欢儿做鬼脸。</p><p>“你怎么来了？”<br>“去带你看狮子舞呀。”</p><strong>序章试玩至此</strong>',['返回标题',title],['再练一轮',start])
+ popup('岁丰时泰','<p>“……桃儿姐姐！桃儿姐姐！”</p><p>莫潘放下长弰弓。翟嫂把她的头发盘成随云髻，插上银梅花步摇。楼下有位“大人物”在等她。</p><p>是伊嗣。他正对欢儿做鬼脸。</p><p>“你怎么来了？”<br>“去带你看狮子舞呀。”</p>',['去市城',enterCity],['再练一轮',start],['返回标题',title])
 }
 function results(){
  const s=total()
@@ -101,7 +125,7 @@ function calculate(){
  return {x,y,path}
 }
 function begin(touch=false){
- if(!playing||!dialog.hidden||phase!=='walk')return
+ if(inTown||!playing||!dialog.hidden||phase!=='walk')return
  if(!muted)sound(true)
  if(!atLine(yard.pos.x,yard.pos.z)){flash('请回到朱色射位');return}
  // Later targets require an actual correction, even in calm wind.
@@ -135,21 +159,33 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(!e.repeat){if(!dialog.hidden)back();else if(playing)pause()}return}
  if(!dialog.hidden)return
  if(!playing){if(e.key==='Enter'&&document.activeElement===document.body)el('play').click();return}
- const k=e.key.length===1?e.key.toLowerCase():e.key
- if(k===' '||k.startsWith('Arrow'))e.preventDefault()
+ const k=binding(e.code,e.key)
+ if(['w','a','s','d','e','r',' ','Enter'].includes(k)||k.startsWith('Arrow'))e.preventDefault()
  keys.add(k)
  if(e.repeat)return
+ if(inTown){
+   if(['e',' ','Enter'].includes(k)){
+     const options=el('answers').querySelectorAll('button')
+     if(options.length&&!el('script').hidden){
+       if(document.activeElement instanceof HTMLButtonElement&&el('answers').contains(document.activeElement))document.activeElement.click()
+       else (options[0] as HTMLElement).focus()
+     }else town?.interact()
+   }
+   return
+ }
  if(k===' ')begin()
  if(k==='r')restart()
  if(k==='e'&&phase==='walk')interact()
 })
 window.addEventListener('keyup',e=>{
- keys.delete(e.key.length===1?e.key.toLowerCase():e.key)
- if(e.key===' ')loose()
+ const k=binding(e.code,e.key)
+ keys.delete(k)
+ if(!inTown&&k===' ')loose()
 })
 window.onblur=()=>{keys.clear();if(playing&&dialog.hidden)pause()}
 canvas.oncontextmenu=e=>e.preventDefault()
 function down(e:PointerEvent){
+ if(inTown)return
  if(e.button!==0&&e.button!==2)return
  if(e.pointerType!=='mouse')e.preventDefault()
  if(phase==='draw'){if(e.button===0)loose();return}
@@ -205,6 +241,7 @@ function update(dt:number){
  if(phase==='walk'||phase==='draw')wind=shot===0?0:2.98*Math.sin(time*.68+shot*1.47)
  const ax=axis('ArrowRight','ArrowLeft')+axis('d','a')+joyX
  const az=axis('ArrowDown','ArrowUp')+axis('s','w')+joyY
+ if(inTown){town!.update(dt,ax,az);return}
  if(phase==='walk')yard.move(ax,az,dt)
  if(phase==='draw'){
    dx=clamp(dx+ax*dt*.72,-1.6,1.6);dy=clamp(dy-az*dt*.72,-1.1,1.15)
@@ -223,7 +260,8 @@ function update(dt:number){
  const focus=lanes[shot]
  yard.render(dt,time,focus,!walk,active,held)
  const a=near()
- el('sight').hidden=!active||held<.25;el('marker').hidden=!walk
+ el('game').classList.toggle('aiming',active)
+ el('sight').hidden=!active||held<.34;el('marker').hidden=!walk
  el('draw').hidden=!walk&&!active
  el('draw').textContent=walk&&a?'查看':active?'松手':'拉弓'
  el('pad').hidden=!walk
@@ -245,9 +283,10 @@ function update(dt:number){
 }
 let last=performance.now()
 function frame(now:number){
- const dt=Math.min(.05,(now-last)/1000);last=now
+ const dt=Math.min(.15,(now-last)/1000);last=now
  if(playing&&dialog.hidden)update(dt)
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
+
 

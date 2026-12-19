@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import ground from '../assets/sand.png'
-import girl from '../assets/mopan.png'
+import {actor} from './actors'
+import {Gait} from './motion'
 import yard from '../assets/yard.gz?url'
 import {clear,clamp,type Point} from './physics'
 import {makeBow} from './bow'
@@ -15,7 +16,7 @@ export async function createYard(canvas:HTMLCanvasElement){
  scene.add(camera)
  const animateBow=makeBow(camera)
  const tex=new T.TextureLoader()
- const [sprite,sand,model]=await Promise.all([tex.loadAsync(girl),tex.loadAsync(ground),
+ const [sand,model]=await Promise.all([tex.loadAsync(ground),
    fetch(yard).then(r=>new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(data=>new GLTFLoader().parseAsync(data,''))])
  scene.background=new T.Color('#ffdeb1')
  scene.fog=new T.FogExp2(0xffdfae,.012)
@@ -35,14 +36,11 @@ export async function createYard(canvas:HTMLCanvasElement){
  Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,far:46})
  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;sun.shadow.bias=-.00025
  scene.add(sun,new T.HemisphereLight(0xfff6f5,0x997b96,1.39))
- sprite.colorSpace=T.SRGBColorSpace
- sprite.magFilter=sprite.minFilter=T.NearestFilter
- sprite.generateMipmaps=false;sprite.repeat.set(1/6,1/4)
- const hero=new T.Sprite(new T.SpriteMaterial({map:sprite,alphaTest:.2,fog:false}))
- hero.material.depthTest=false;hero.renderOrder=5
- hero.scale.setScalar(2.38);hero.center.set(.5,.035);scene.add(hero)
- const shade=new T.Mesh(new T.CircleGeometry(.53,24),new T.MeshBasicMaterial({color:0x3b1921,transparent:true,opacity:.42}))
- shade.rotation.x=-Math.PI/2;shade.scale.y=.56;scene.add(shade)
+ const player=actor('archer'),hero=player.root
+ player.sprite.material.depthTest=false
+ player.sprite.material.transparent=true
+ player.sprite.renderOrder=5
+ scene.add(hero)
  const petals=new T.InstancedMesh(new T.PlaneGeometry(.095,.05),new T.MeshBasicMaterial({color:0xffac84,side:T.DoubleSide}),85)
  scene.add(petals)
  const tmp=new T.Object3D()
@@ -55,19 +53,37 @@ export async function createYard(canvas:HTMLCanvasElement){
    body.position.y=-.45;tip.position.y=-.03;tail.position.y=-.77
    g.add(body,tip,tail);scene.add(g);arrows.push(g)
  }
- let facing=3,walk=0
+ const gait=new Gait()
  const pos=hero.position
+ const family=new T.Group()
+ family.visible=false;scene.add(family)
+ const yi=actor('prince','#efba61',2.38),mother=actor('woman','#914245'),child=actor('local','#5c8394',1.38)
+ family.add(yi.root,mother.root,child.root)
+ yi.root.position.set(2.72,.075,3.5);yi.pose(1,0)
+ mother.root.position.set(-1.44,.075,3.15);mother.pose(2,0)
+ child.root.position.set(-.49,.075,3.6);child.pose(2,0)
+ function homecoming(){
+   if(!family.visible){
+     reset();family.visible=true
+     hero.visible=true;hero.position.set(.88,.075,3.66);player.pose(1,0)
+     animateBow(0,false,0);petals.visible=false
+     sun.color.set(0xff9251);sun.intensity=1.36
+     scene.fog=new T.FogExp2(0x964943,.047)
+     camera.position.set(.55,4.32,12.6);camera.lookAt(.55,.54,4.84)
+   }
+   renderer.render(scene,camera)
+   renderer.shadowMap.autoUpdate=false
+ }
+
  function reset(){
+   family.visible=false;petals.visible=true;sun.color.set(0xffe5bd);sun.intensity=2.4
+   scene.fog=new T.FogExp2(0xffdfae,.012)
    for(const arrow of arrows)scene.remove(arrow)
-   arrows.length=0;pos.set(0,.052,5.45);facing=3
+   arrows.length=0;pos.set(0,.052,5.45);gait.reset();renderer.shadowMap.needsUpdate=true
    camera.position.set(1.5,10.3,15.4);focus.set(0,.55,1.92)
  }
  function move(dx:number,dz:number,dt:number){
-   const speed=dt*4.5/Math.max(1,Math.hypot(dx,dz))
-   if(clear(pos.x+dx*speed,pos.z))pos.x+=dx*speed
-   if(clear(pos.x,pos.z+dz*speed))pos.z+=dz*speed
-   if(dx||dz){walk+=dt;facing=Math.abs(dx)>Math.abs(dz)?dx<0?1:2:dz<0?3:0}
-   else walk=0
+   gait.step(pos,dx,dz,dt,clear)
  }
  const focus=new V(),eye=new V(),temp=new V()
  const project=(x:number,y:number,z:number)=>{
@@ -82,14 +98,11 @@ export async function createYard(canvas:HTMLCanvasElement){
     const x=pos.x,z=pos.z
     eye.set(clamp(x*.79,-6,6)+1.5,10.3,clamp(z*.69,-4,4)+11.65)
     temp.set(clamp(x*.79,-6,6),.55,clamp(z*.69,-4,4)-1.85)
-    hero.visible=!zoom||(drawing&&held<.15)
-    if(zoom&&(!drawing||held>.12)){eye.set(target,1.75,-.22);temp.set(target,1.58,-4.97)}
+    hero.visible=!zoom||(drawing&&held<.32)
+    if(zoom&&(!drawing||held>.26)){eye.set(target,1.75,-.22);temp.set(target,1.58,-4.97)}
     camera.position.lerp(eye,t);focus.lerp(temp,t);camera.lookAt(focus)
     camera.updateMatrixWorld()
-    shade.position.set(x,.077,z)
-    const row=drawing?2:facing,frame=drawing?4:walk?[0,1,2,3][Math.floor(walk*8)%4]:0
-    sprite.offset.set(frame/6,(3-row)/4)
-    hero.scale.y=2.38+Math.sin(time*3)*.023
+    player.pose(drawing?3:gait.face,drawing?(held<.1?9:10):gait.frame)
     for(let i=0;i<petals.count;i++){
       tmp.position.set((i*23.49+time*.71)%20-10,7-(time*.51+i*.67)%7,(i*37.24+time*.3)%15-8)
       tmp.rotation.set(i+time,2*i+time*1.8,time+i*.27)
@@ -105,6 +118,7 @@ export async function createYard(canvas:HTMLCanvasElement){
  }
  reset()
  function removeMiss(){const a=arrows.pop();if(a)scene.remove(a)}
- return {pos,move,render,reset,shoot,place,project,removeMiss}
+ return {pos,move,render,reset,shoot,place,project,removeMiss,renderer,sand,homecoming}
 }
+
 
