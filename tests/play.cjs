@@ -54,7 +54,7 @@ fs.mkdirSync('.work',{recursive:true})
   await press('r')
   await p.getByRole('button',{name:'重新训练'}).click()
   assert.equal(await p.textContent('#score'),'0 环')
-  await press('Escape');await p.getByText('返回标题').click()
+  await press('Escape');await p.locator('#dialog').getByText('返回标题').click()
   await p.waitForSelector('#home')
   await p.click('#play')
   await p.waitForSelector('#hud')
@@ -74,4 +74,5 @@ fs.mkdirSync('.work',{recursive:true})
   console.log('Passed',browser.version())
  }finally{await browser.close()}
 })()
+
 

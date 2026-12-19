@@ -1,6 +1,6 @@
 let audio:AudioContext|undefined
 let step=0
-let mood:'yard'|'street'|'dance'|'alarm'|'quiet'='yard'
+let mood:'yard'|'street'|'dance'|'alarm'|'quiet'|'war'='yard'
 export function score(next:typeof mood){mood=next;step=0}
 // Variations on the rising "相见" phrase from the design notes.
 const melody=[0,2,7,9,null,null,7,null,9,12,14,12,9,null,null,null,7,9,7,2,4,null,2,null,0,2,7,9,7,null,2,null]
@@ -21,6 +21,11 @@ export function sound(on:boolean){
    setInterval(()=>{
      if(audio?.state!=='running')return
      if(mood==='quiet'||mood==='dance')return
+     if(mood==='war'){
+       note(115,.45,.135,0,37);note(92,.31,.065,.29,40)
+       if(step%4===0)note([73,65,55,49][step/4%4],2.1,.055)
+       step++;return
+     }
      if(mood==='street'||mood==='alarm'){
        const dark=mood==='alarm'
        for(const [j,f] of [1,1,1.122,1].entries())
@@ -35,4 +40,3 @@ export function sound(on:boolean){
  }
  audio.resume()
 }
-

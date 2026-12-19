@@ -1,0 +1,41 @@
+#home h2{margin-bottom:2.75cqw}
+#home nav{gap:.14cqw}
+#war{position:absolute;inset:0;font:1.35cqw KaiTi,serif;pointer-events:none;background:linear-gradient(#120d1c80,transparent 21% 67%,#170e1b99);color:#fff0d3;text-shadow:0 .1em .24em #311024}
+#war button,#warPage,#scope,#closing{pointer-events:auto}
+#warStatus,#battleName{position:absolute;top:4.5%;padding:.68cqw 1.7cqw;background:#180f1bdd;border-block:1px solid #e8b374}
+#battleName{font:2cqw Ma,KaiTi;left:0;color:#ffd586}
+#warStatus{left:50%;transform:translateX(-50%);font:1.4cqw KaiTi;white-space:pre}
+#warPage,#orders{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);width:72%;background:linear-gradient(110deg,#211a25fa,#191924ed);border:1px solid #d7aa75;box-shadow:0 0 0 .25cqw #231b20,0 0 0 .32cqw #bb874f,0 .4cqw 2cqw #20111c66}
+#warPage{cursor:pointer;padding:1.52cqw 2.55cqw 2.6cqw;min-height:22%}
+#who{font:2.12cqw Ma;color:#ffd087;letter-spacing:.08em}
+#words{font:1.64cqw/1.68 KaiTi;margin:.56cqw 0 0}
+#turn{position:absolute;bottom:.77cqw;right:2.12cqw;font-size:1.23cqw;color:#e7b878}
+#orders{width:63%;text-align:center;padding:.91cqw 1.1cqw 1cqw}
+#warHint{font:1.55cqw KaiTi;color:#ffeabb}
+#roads{display:flex;gap:1cqw;margin:.8cqw auto;justify-content:center}
+#roads button,#backHome{font:1.42cqw/3.46cqw KaiTi;min-width:16cqw;padding:0 1cqw;border:1px solid #ca955b;background:#332932}
+#roads .danger{background:#912e20;border-color:#dc5e37}
+#roads .ready{background:#866021}
+#roads .chosen{outline:.15cqw solid #ffe097;outline-offset:.16cqw;color:white}
+#roads button:disabled{opacity:.38;pointer-events:none}
+#timer{height:.54cqw;margin:1cqw auto 1.18cqw;width:83%;background:#624449;position:relative}
+#timer.qte{background:linear-gradient(90deg,#624449 38%,#e8b461 38% 75%,#624449 75%)}
+#sweep{position:absolute;height:1.32cqw;top:-.39cqw;width:.26cqw;background:#fff1be;box-shadow:0 0 .55cqw #ff9417}
+#warHelp{font-size:1.08cqw;color:#e7c8a7;display:block;margin-top:.55cqw}
+#feedback{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:#201821dd;color:#ffe3a6;padding:.5cqw 1.64cqw;font:1.95cqw Ma}
+#scope,#void,#closing{position:absolute;inset:0}
+#scope{cursor:none;background:radial-gradient(ellipse,transparent 42%,#130d1a85 84%,#100a16)}
+#lock,#cross{pointer-events:none;position:absolute;transform:translate(-50%,-50%);border-radius:50%}
+#lock{width:7.1cqw;height:7.1cqw;border:.18cqw dashed #ffc454;box-shadow:0 0 .65cqw #f85d16}
+#cross{border:.13cqw solid white;width:4cqw;height:4cqw;filter:drop-shadow(0 1px 2px #100921)}
+#cross:after,#cross:before{content:'';height:.13cqw;width:5.7cqw;background:white;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+#cross:after{transform:translate(-50%,-50%) rotate(90deg)}
+.drawn #cross{width:2.75cqw;height:2.75cqw}
+#void{background:#060509;animation:impact .52s ease-in}
+@keyframes impact{0%{background:#ffe0aaac}100%{background:#060509}}
+#closing{display:grid;place-content:center;text-align:center;background:linear-gradient(#100b18af,#0c0b15ed);animation:fadeEnd 2.3s ease-out}
+@keyframes fadeEnd{from{opacity:0}to{opacity:1}}
+#closing h3{font:5.4cqw Ma}
+#closing p{font:1.5cqw KaiTi;text-align:center;letter-spacing:.25em}
+#backHome{margin:2.4cqw auto 0}
+#war.last #battleName{display:none}

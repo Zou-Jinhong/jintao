@@ -1,14 +1,16 @@
 import * as T from 'three'
 import {district} from './district'
+import {Companion,streetClear} from './companion'
 import {Gait} from './motion'
 import {clamp} from './physics'
 import {note,score} from './music'
 
 type Line=[string,string]
 const by=(id:string)=>document.getElementById(id)!
-export function festival(renderer:T.WebGLRenderer,sand:T.Texture,exit:()=>void,returnHome:()=>void){
+export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:boolean,gift:boolean)=>void,returnHome:()=>void){
  const {scene,hero,prince,animate}=district(sand)
  const camera=new T.PerspectiveCamera(38,16/9,.1,75)
+ const escort=new Companion()
  const gait=new Gait(),pos=hero.root.position,friend=prince.root.position
  const script=by('script'),action=by('talk'),caption=by('caption'),guide=by('objective')
  let mode:'street'|'parade'|'alarm'|'run'|'gate'='street'
@@ -45,7 +47,7 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,exit:()=>void,r
    }
  }
  function reset(){
-   stage=t=timer=0;homecoming=false;mode='street';beat=-1;gift=false;gait.reset()
+   stage=t=timer=0;homecoming=false;mode='street';beat=-1;gift=false;gait.reset();escort.reset()
    pos.set(0,.08,14.6);friend.set(1.2,.08,14)
    camera.position.set(0,8.3,24)
    score('street');renderer.shadowMap.needsUpdate=true
@@ -112,10 +114,20 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,exit:()=>void,r
    ]))
  }
  function finish(leave:boolean){
-    say([['玛纳','不是死亡在追逐着你，而是你在追逐着死亡。'],
-      [leave?'算城方向 · 原著路线':'胡城 · 改编支线',leave?'欢儿叫了声桃儿姐姐。和今早一样。我怕一回头就再走不了，只把肩上的箭囊又扶了扶。':'我把弓靠在门边，和翟嫂一道去闩门。门闩只差半寸就能合上，外头又有人敲了两下。'],
-      ['本次试玩至此',leave?'城外，战鼓还在响。':'门里门外，一时都没有人说话。']
-    ],exit)
+   const alone:Line[]=[
+     ['莫潘','我会平安回来的。'],
+     ['胡城门','我摸了摸欢儿的脸。再走到城边时，成排的士兵已经披挂齐整，谁也没有要出城的意思。'],
+     ['玛纳','不是死亡在追逐着你，而是你在追逐着死亡。'],
+     ['莫潘 · 心声','门只开了一人宽。跨出去的时候，我心里只有一个念头。去算城。']
+   ]
+   const stay:Line[]=[
+     ['胡城 · 改编支线','我帮翟嫂闩门。只差半寸就能合上，外头又有人敲了两下。'],
+     ['伊嗣','是市城逃出来的人。南巷已经挤满了，他们的孩子还在门外。'],
+     ['莫潘','翟嫂，先让孩子们进来。伊嗣，你带人沿南巷去算城，我守最后一辆车。'],
+     ['玛纳','不是死亡在追逐着你，而是你在追逐着死亡。'],
+     ['伊嗣','那我陪你走在最后。玛纳，替我们开路。']
+   ]
+   say(leave?alone:stay,()=>defend(leave,gift))
  }
  function interact(){
    if(read!==-1){if(!by('more').hidden)advance();return}
@@ -143,12 +155,9 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,exit:()=>void,r
    by('pad').hidden=speaking||show||mode==='gate'
    by('districtName').textContent=mode==='gate'?'胡城门':run?'人潮':names[stage]
    if(mode==='street'){
-      if(speaking){
-        friend.lerp(new T.Vector3(pos.x+(pos.x>1.8?-1:1)*1.44,.08,pos.z),1-Math.exp(-dt*6))
-      }else{
-        gait.step(pos,ax,az,dt,(x,z)=>Math.abs(x)<(z>11.45&&z<12.55?2.86:4.04)&&z>=-9.6&&z<16)
-        const off=pos.x>1.8?-1:1
-        friend.lerp(new T.Vector3(clamp(pos.x+off*1.14,-3.85,3.85),.08,pos.z+.46),1-Math.exp(-dt*5))
+      if(!speaking)gait.step(pos,ax,az,dt,streetClear)
+      escort.follow(friend,pos,dt,speaking)
+      if(!speaking){
         action.hidden=!near()
         message=near()?'E　'+s.name:'前往 '+s.name+'　'+(s.z<pos.z-1?'↑ ':s.z>pos.z+1?'↓ ':'')+(s.x>pos.x+1?'→':s.x<pos.x-1?'←':'')
       }
@@ -180,7 +189,8 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,exit:()=>void,r
    if(mode==='gate'&&read>=5)friend.set(1.34,.08,-16.65)
    const right=friend.x>pos.x
    hero.pose(speaking?right?2:1:show?3:gait.face,speaking||show?0:gait.frame)
-   prince.pose(speaking?right?1:2:run?0:show?3:gait.face,speaking||show?0:run?1+Math.floor(t*10)%8:gait.frame)
+   if(mode==='street')prince.pose(escort.gait.face,escort.gait.frame)
+   else prince.pose(speaking?right?1:2:run?0:3,run&&!speaking?1+Math.floor(timer*11)%8:0)
    guide.textContent=message;guide.hidden=!message
    animate(t,show?timer:-1,run?timer:-1,panic,mode==='gate')
    const z=show?-11.68:pos.z+(run?1.42:speaking?1.15:-.84)

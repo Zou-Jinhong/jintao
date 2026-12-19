@@ -182,20 +182,23 @@ export function district(sand:T.Texture){
    scene.fog!.color.set(alarm?0x9c5749:0xffd296)
    people.forEach((a,i)=>{
      const k=i%2?1:-1,seed=i*17.43
-     let z=14.4-(i*7%38)*.83+Math.sin(t*.68+seed)*(i%4===2?2.1:.23)
-     let x=k*((z< -8.5?6.43:1.45)+(Math.sin(seed)+1)*1.14)
-     if(i===0){x=-3.25;z=7.75}
+     const patrol=i%4===2
+     const speed=.45+(i%7)*.066
+     const u=t*speed+seed
+     let z=14.4-(i*7%38)*.83+(patrol?Math.sin(u)*1.6:0)
+     let x=k*((14.4-(i*7%38)*.83< -8.5?6.43:1.45)+(Math.sin(seed)+1)*1.14)
+     let direction=patrol?(Math.cos(u)>0?0:3):(k<0?2:1)
+     let frame=patrol&&Math.abs(Math.cos(u))>.12?1+Math.floor((z+22)*4)%8:0
+     if(i===0){x=-3.25;z=7.75;direction=Math.floor(t*3)%4;frame=1+Math.floor(t*9)%8}
      if(running||runningAway){
-       z=(((running?flight:parade)*(4+i%5*.67)+i*11)%36)-17
-       x=Math.sin(seed+t*.91)*3.78
+       const velocity=4+i%5*.67
+       z=(((running?flight:parade)*velocity+i*11)%36)-17
+       x=Math.sin(seed+t*.91)*3.78;direction=0;frame=1+Math.floor((z+17)*3.5)%8
      }
-     if(gate){z=-18.9+(i%10)*.97;x=k*(2.25+Math.abs(Math.sin(seed))*3.55)}
-     const d=Math.hypot(x-hero.root.position.x,z-hero.root.position.z)
-     const e=Math.hypot(x-prince.root.position.x,z-prince.root.position.z)
-     if(Math.min(d,e)<1.35)x+=k*(1.35-Math.min(d,e))
+     if(gate){z=-18.9+(i%10)*.97;x=k*(2.25+Math.abs(Math.sin(seed))*3.55);direction=3;frame=0}
      a.root.position.set(x,.08,z)
-     a.pose(running||runningAway?0:gate?3:i===0?Math.floor(t*3)%4:i%4===2?Math.cos(t*.68+seed)>0?0:3:k<0?2:1,gate?0:running||runningAway||i===0?1+Math.floor(t*9+i)%8:i%4!==2?0:1+Math.floor(t*4+i)%8)
-     if(i===0&&!running)a.root.position.y+=Math.abs(Math.sin(t*4))*.31
+     a.pose(direction,frame)
+     if(i===0&&!running&&!gate)a.root.position.y+=Math.abs(Math.sin(t*4))*.31
    })
    lions.forEach((l,i)=>{
      l.root.visible=!gate
