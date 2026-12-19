@@ -12,7 +12,10 @@ function paint(role:Role,dye:string){
  const coat=bow?'#116461':silk?'#219874':man?'#ebac4e':role==='mana'?ink:dye
  const shadow=silk?'#af5529':man?'#903929':bow?'#103644':'#422638'
  const accent=silk?'#ffe479':man?'#fff0af':bow?'#3dada0':'#f4c17b'
- const skirt=silk?'#edac41':coat
+ const skirt=silk?'#df8939':coat
+ const pattern=Number.parseInt(dye.slice(1),16)%4
+ const shade=role==='guard'?'#552336':bow||role==='weary'?'#063639':silk?'#154845':man?'#a04421':'#492134'
+ const edge=silk?'#ffed99':man?'#fff1a5':bow?'#56c69c':'#f4ce84'
  for(let row=0;row<8;row++)for(let frame=0;frame<12;frame++){
    c.save();c.translate(frame*48,row*56)
    if(row===1||row===4||row===6){c.translate(48,0);c.scale(-1,1)}
@@ -68,11 +71,43 @@ function paint(role:Role,dye:string){
        rect(shadow,x+r-4,y,1,1)
        if((y===40||y===44)&&silk)for(let j=-6;j<7;j+=4)rect('#ffdf87',x+j,y,2,1)
      }
-     if(y===43-rest*3)rect(gold,x-r,y,r*2,1)
+     if(y>34){
+       const hem=43-rest*3
+       if(woman||man){
+         const fold=Math.floor((y-33)*.21)
+         for(const s of [-1,1]){
+           rect(silk?'#c25b2b':shade,x+s*(3+fold),y,1,1)
+           if(y<hem-1)rect(accent,x+s*(2+fold),y,1,1)
+         }
+       }
+       if(y===hem-1)rect(shade,x-r,y,r*2,1)
+       if(y===hem)rect(gold,x-r,y,r*2,1)
+       if(y===hem+1)rect(shade,x-r,y,r*2,1)
+       if(y===hem-2)for(let j=-r+2;j<r-1;j+=4)rect(edge,x+j,y,1,1)
+       if(man&&!back)rect('#fff4b1',x+1,y,2,1)
+     }
    }
    rect(ink,17,32,14,3);rect(gold,diagonal?25:22,32,4,2)
    if(!back)line(accent,2,20,24,26,30,29,25)
-   if(officer||friend){
+   if(silk||bow||man||weary){
+     rect(shade,18,30,12,2);rect(accent,18,30,12,1)
+     rect('#98542a',18,32,12,1)
+     rect(gold,diagonal?24:22,31,4,3)
+     rect('#007570',diagonal?25:23,32,2,1)
+     for(const k of [-1,1]){
+       rect(gold,24+k*5,32,1,1)
+       line(shade,1,24+k*5,25,24+k*3,28,24+k*5,30)
+       rect(edge,24+k*5,27,1,1)
+     }
+     if(rest===0){
+       const xx=side?19:18
+       line('#87382d',2,xx,33,xx-1,36,xx,40)
+       rect(edge,xx-2,35,3,2);rect('#219581',xx-1,36,1,1)
+       rect(scarlet,xx-1,38,2,3)
+     }
+     if(man){line('#fcdf87',2,18,24,23,27,29,24);line('#81402c',1,18,26,23,29,29,26)}
+   }
+   if(officer||friend||role==='guard'){
      for(let j=0;j<3;j++)for(let i=-2;i<=2;i++){
         const x=23+2*i,y=26+j*2
         rect(j%2?'#493443':'#312735',x,y,2,2)
@@ -95,6 +130,8 @@ function paint(role:Role,dye:string){
      const y=lowered?34:listen&&officer&&k===1?29:rest?31+rest:draw?24:35+(side?0:Math.round(stride*k/3))
      const start=side?23:24+k*6
      line(ink,5,start,26,x,y);line(k<0&&side?shadow:coat,4,start,26,x,y-2)
+     rect(shade,x-2,y-4,4,2)
+     if(silk||man||bow||officer){rect(edge,start-1,26,3,1);rect(shade,start-1,27,3,1)}
      rect(accent,x-2,y-5,4,1);rect(gold,x-2,y-3,4,1);rect(skin,x-1,y-1,3,3)
    }
    c.save()
@@ -145,7 +182,48 @@ function paint(role:Role,dye:string){
      if(woman){rect(gold,h-1,19,1,3);rect('#fff5c9',h-2,21,2,2)}
      line(hair,2,17,15,22,13,25,15)
    }
+   if(silk||bow||weary){
+     rect('#9c503f',20,5,4,1);rect('#f4ac5b',20,6,2,1)
+     line(hair,2,17,12,19,11,23,10)
+     line('#975249',1,17,11,21,10,24,10)
+     rect('#f3bf55',15,8,2,5)
+     for(const [x,y] of [[15,8],[15,12],[13,10],[17,10]]){
+       rect('#ad2134',x-1,y-1,3,3);rect('#ff6652',x,y,2,1)
+     }
+     rect('#ffdc79',14,9,3,3);rect('#fff5ce',15,10,1,1)
+     line('#e69c3d',1,14,11,13,14,13,19)
+     rect('#5bd2b6',12,18,3,2);rect('#fff1af',13,18,1,1)
+     if(back){
+       line('#6e3740',1,17,13,19,16,23,18,28,16,30,13)
+       line('#be7541',1,17,17,21,19,25,20,29,18)
+       rect('#cc2e27',21,19,4,2);rect('#fff494',23,19,1,1)
+     }
+   }
+   if(man){
+      rect('#48303b',17,7,14,3);rect('#774536',19,6,10,2)
+      rect('#b56836',16,11,16,1);rect('#eaa743',22,9,6,3)
+      rect('#207872',24,9,2,2);rect('#fff1b6',24,9,1,1)
+      if(back)line('#6f4536',1,19,14,20,17,24,19,28,16)
+   }
+   if(role==='guard'){
+     rect('#8b9694',17,7,4,1);rect('#af8b57',15,11,18,1)
+     rect('#80432e',23,6,2,6);rect('#e6a558',23,8,1,2)
+     if(back)for(let j=0;j<3;j++)rect(j===1?'#5d3442':'#303242',17+j,14+j*2,14-2*j,2)
+   }
+   if(role==='local'&&pattern===2&&!back){
+     line(hair,2,18,18,21,22,26,23,30,22)
+     rect('#7f4944',25,22,3,1)
+   }
    if(!back){
+     if(side||diagonal){
+        rect('#df9068',side?22:21,20,3,1)
+        rect('#ffe5be',side?26:24,16,2,1)
+        if(silk||man||bow){
+          rect('#fed9ab',side?31:30,18,2,1)
+          rect('#ffefc7',side?29:23,17,1,1)
+          rect('#983c3e',side?29:27,21,2,1)
+        }
+     }
      if(weary){
        rect('#97514c',22,19,2,1);rect('#c16b57',24,17,1,2)
        if(rest>1){

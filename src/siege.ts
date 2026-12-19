@@ -1,6 +1,6 @@
 import {hoof,legAngles,stride} from './charge'
 import * as T from 'three'
-import {part,oval,bake} from './scenery'
+import {part,oval,bake,shaft,rim,cord} from './scenery'
 import {clamp} from './physics'
 const ink=0x201a27,iron=0x40414d,steel=0x777589,bronze=0xaf6028,gold=0xffb330,ivory=0xffdfa0,red=0xb9271d
 const {sin,cos,PI}=Math
@@ -66,10 +66,91 @@ export function mounted(chief=false){
  part(rider,red,0,1.494,.393,.163,.163,.052).rotation.z=.785
  oval(rider,red,0,1.816,-.195,.22,.29,.73).rotation.x=.39
  part(rider,ink,.59,.68,.451,.069,3.84,.077).rotation.z=-.114
- oval(rider,ivory,.826,2.865,.451,.2,.62,.13).rotation.z=-.114
+ shaft(rider,ivory,.826,2.865,.451,.104,.624,.012,6).rotation.z=-.114
+ shaft(rider,bronze,.793,2.54,.451,.088,.166,.72,8).rotation.z=-.114
  part(rider,red,.785,2.43,.46,.166,.38,.143)
+ // Saddle blankets and scale rows follow the horse, the shoulder plates follow the rider.
+ const cloth=chief?0x174553:0x80292f
+ for(const k of [-1,1]){
+   const xx=k*.512
+   oval(core,cloth,xx,1.214,-.559,.133,.96,1.067)
+   oval(core,bronze,xx,1.35,-.55,.144,.736,1.044)
+   oval(core,ink,xx,1.399,-.542,.154,.691,.977)
+   for(let j=0;j<4;j++){
+      const z=-.956+j*.232
+      part(core,plate,k*.595,1.118,z,.044,.16,.16).rotation.x=.785
+      part(core,cloth,k*.623,1.119,z,.023,.086,.086).rotation.x=.785
+      if(chief)cord(core,red,[xx,.921,z],[k*.563,.617+.068*Math.abs(j-1.5),z-.065],.031,1.9)
+   }
+   oval(core,ink,k*.174,2.026,2.098,.103,.086,.102)
+   oval(core,trim,k*.257,2.159,1.73,.075,.112,.112)
+   cord(core,red,[k*.295,2.262,1.39],[k*.241,2.11,1.793],.027)
+   if(chief){
+     oval(rider,iron,k*.419,-.176,.208,.254,.58,.293)
+     rim(rider,bronze,k*.546,-.416,.275,.167).rotation.y=PI/2
+     cord(core,trim,[k*.318,2.227,1.412],[k*.308,2.138,1.719],.023)
+     rim(core,trim,k*.273,2.012,1.842,.071).rotation.y=PI/2
+     cord(core,gold,[k*.251,2.53,1.337],[k*.27,2.411,1.718],.031)
+     for(let j=0;j<6;j++){
+        const y=1.354+j*.133
+        oval(core,j%2?ink:cloth,k*(.315-j*.028),y,1.061+j*.091,.176,.154,.319).rotation.x=.7
+        oval(core,gold,k*(.382-j*.026),y,1.107+j*.091,.087,.093,.11)
+     }
+     for(let j=0;j<3;j++){
+       const y=.785-j*.102
+       oval(rider,j%2?bronze:gold,k*.508,y,.025,.415,.236,.596)
+       part(rider,ivory,k*.709,y,.026,.039,.039,.337)
+     }
+     // Cheek guards, enameled disks and braided plume on the helmet.
+     oval(rider,bronze,k*.372,1.092,.029,.124,.436,.33)
+     oval(rider,ink,k*.422,1.139,.013,.098,.291,.282)
+     rim(rider,gold,k*.461,1.139,.013,.135).rotation.y=PI/2
+     oval(rider,0x2a9190,k*.483,1.139,.013,.066,.147,.147)
+     oval(rider,ivory,k*.512,1.168,.035,.039,.036,.041)
+     for(let i=0;i<3;i++){
+       const u=(i-1)*.089
+       oval(rider,trim,k*.427,1.474,u,.073,.044,.043)
+     }
+     for(let j=0;j<5;j++){
+       const x=k*(.259-j*.038)
+       part(rider,bronze,x,1.04,.39,.032,.116,.039).rotation.z=-k*.248
+     }
+   }
+ }
+ if(chief){
+   for(let j=0;j<6;j++){
+      cord(core,ink,[0,1.645+j*.137,.624+j*.087],[0,1.814+j*.146,.275+j*.097],.118,.015)
+   }
+   for(let j=0;j<8;j++){
+      const a=j*PI*.25
+      cord(rider,bronze,[.386*sin(a),1.368,.391*cos(a)],[.11*sin(a),1.708,.109*cos(a)],.016)
+   }
+   shaft(rider,bronze,0,1.725,0,.116,.107,.784)
+   for(let j=-2;j<=2;j++){
+      const x=j*.035
+      cord(rider,j%2?red:0xd84117,[x,1.759,0],[x,1.988,-.257],.052,1.16)
+      cord(rider,j%2?red:0xd84117,[x,1.988,-.257],[x,1.706+.049*j,-.974+j*.114],.065,.13)
+   }
+   cord(rider,gold,[.746,2.03,.448],[.79,2.433,.448],.05)
+   for(let j=0;j<3;j++)cord(rider,red,[.795,2.452,.474],[.804,2.097-j*.116,-.16+j*.128],.045,.11)
+ }
  const cape=pivot(rider,0,.898,-.344)
- for(let i=0;i<5;i++)part(cape,i%2?0x841a22:red,(i-2)*.171,-.283,-.5,.175,.1,1.24-Math.abs(i-2)*.086).rotation.x=-.46
+ // Overlapping cloth panels, with a heavier lower fold and a stepped gold hem.
+ for(let j=-3;j<=3;j++){
+   const x=j*.129
+   let prev=[x,.068,-.021]
+   const length=1.33-Math.abs(j)*.082
+   for(let i=1;i<=5;i++){
+     const u=i/5
+     const p=[x*(1+u*.24),.068-.2*u-.591*u*u+.047*cos(j*3)*u,-.021-length*u]
+     const y=p[1]-prev[1],z=p[2]-prev[2]
+     const pleat=part(cape,j%2?0x8f1921:red,(x+p[0])/2,(prev[1]+p[1])/2,(prev[2]+p[2])/2,.171,.059,Math.hypot(y,z)+.034)
+     pleat.rotation.x=-Math.atan2(-y,-z)
+     if(chief&&Math.abs(j)===3)cord(cape,gold,[prev[0]*.98,prev[1]+.034,prev[2]],[p[0]*.98,p[1]+.034,p[2]],.015)
+     prev=p
+   }
+   if(chief)part(cape,gold,x*1.122,prev[1]+.038,prev[2],.178,.044,.061).rotation.x=-.61
+ }
  const tail=pivot(core,0,1.432,-1.13)
  oval(tail,ink,0,-.43,-.26,.304,1.24,.426).rotation.x=.52
  for(const p of [core,rider,cape,tail])bake(p,false)
@@ -79,7 +160,8 @@ export function mounted(chief=false){
    const joint=pivot(hip,0,-.56,0)
    oval(joint,hide,0,-.239,0,.184,.697,.2)
    oval(joint,trim,0,-.381,0,.207,.109,.218)
-   part(joint,ink,0,-.516,.039,.238,.2,.308)
+   shaft(joint,ink,0,-.517,.039,.132,.179,.78).scale.z=.164
+   shaft(joint,iron,0,-.595,.039,.133,.043,.97).scale.z=.166
    bake(hip,false);bake(joint,false);return {hip,joint}
  })
  shadow(g,.76,1.67)
@@ -88,7 +170,7 @@ export function mounted(chief=false){
    core.position.y=.008+.029*motion*cos(phase*2-1.11)
    rider.position.y=1.51+.042*motion*cos(phase*2-.59)+.016*sin(2*t)-1.16*fall
    rider.position.x=fall*1.3;rider.rotation.z=-1.48*fall
-   cape.rotation.x=.07*sin(4*t)+motion*(.29+.1*sin(phase*2))
+   cape.rotation.x=.051*sin(4*t)+motion*(.149+.07*sin(phase*2))
    tail.rotation.z=.19*sin(t*2.8)+.092*sin(phase)
    legs.forEach(({hip,joint},i)=>{
      const step=hoof(distance,i,motion)
@@ -117,6 +199,17 @@ export function battery(scene:T.Scene){
    for(const [z,r,d,c] of [[.54,.47,3.39,iron],[-.66,.56,1,bronze],[.4,.501,.217,bronze],[1.77,.49,.182,bronze],[2.244,.537,.416,bronze],[2.46,.376,.033,ink]]){
      const barrel=part(gun,c,0,0,z,r,r,d)
      barrel.geometry=new T.CylinderGeometry(1,1,1,16).rotateX(PI/2)
+   }
+   for(const z of [-.98,-.32,.717,1.168,2.14,2.337]){
+      rim(gun,z<0?iron:gold,0,0,z,z<0?.558:z<2?.478:.533)
+   }
+   for(let n=0;n<12;n++){
+     const a=n*PI/6;part(gun,gold,.455*sin(a),.455*cos(a),2.475,.076,.076,.053,true)
+   }
+   for(const k of [-1,1]){
+     part(g,bronze,0,1+k*.27,1.313,1.741,.078,.136)
+     for(const j of [-1,1])part(g,gold,.701*j,1+k*.27,1.392,.086,.08,.064,true)
+     shaft(g,bronze,.66*k,2.057,-.899,.171,.063)
    }
    bake(gun,false);bake(g,false);shadow(g,1.38,1.96)
    return {g,gun}

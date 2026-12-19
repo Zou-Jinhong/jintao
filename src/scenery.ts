@@ -26,13 +26,38 @@ export function bake(group:T.Group,cast=true){
  mesh.castShadow=cast;mesh.receiveShadow=true;group.add(mesh)
  for(const s of shapes)s.dispose()
 }
-export function lantern(g:T.Group,x:number,y:number,z:number){
- part(g,dark,x,y+.53,z,.04,.56,.04)
- part(g,red,x,y,z,.55,.67,.55,true)
- for(const k of [-1,1])part(g,gold,x,y+k*.26,z,.32,.065,.32)
- part(g,0xec5223,x,y-.45,z,.08,.34,.08)
+const shafts=new Map<string,T.CylinderGeometry>()
+export function shaft(g:T.Group,c:number,x:number,y:number,z:number,r:number,h:number,top=1,sides=10){
+ const key=top+'/'+sides
+ if(!shafts.has(key))shafts.set(key,new T.CylinderGeometry(top,1,1,sides))
+ const m=part(g,c,x,y,z,r,h,r);m.geometry=shafts.get(key)!
+ return m
 }
-
+export function cord(g:T.Group,c:number,a:number[],b:number[],r:number,top=1){
+ const v=new T.Vector3(...a),w=new T.Vector3(...b),mid=v.clone().lerp(w,.5)
+ const m=shaft(g,c,mid.x,mid.y,mid.z,r,v.distanceTo(w),top,6)
+ m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),w.sub(v).normalize())
+ return m
+}
+const torus=new T.TorusGeometry(1,.085,5,20)
+export function rim(g:T.Group,c:number,x:number,y:number,z:number,r:number){
+ const m=part(g,c,x,y,z,r,r,r);m.geometry=torus;return m
+}
+export function lantern(g:T.Group,x:number,y:number,z:number){
+ shaft(g,dark,x,y+.54,z,.018,.58)
+ oval(g,0xea3416,x,y,z,.52,.651,.52)
+ for(let i=0;i<8;i++){
+   const a=Math.PI*i/4
+   const u=Math.sin(a),v=Math.cos(a)
+   for(const k of [-1,1])cord(g,0xb01113,[x+u*.257,y,z+v*.257],[x+u*.155,y+.256*k,z+v*.155],.014)
+ }
+ for(const k of [-1,1]){
+   shaft(g,dark,x,y+k*.309,z,.119,.069)
+   shaft(g,gold,x,y+k*.267,z,.171,.052)
+ }
+ oval(g,gold,x,y-.378,z,.103,.114,.1)
+ shaft(g,0xdb2911,x,y-.505,z,.067,.221,.51,8)
+}
 const round=new T.SphereGeometry(.5,12,8)
 export function oval(g:T.Group,c:number,x:number,y:number,z:number,w:number,h:number,d:number){
   const m=part(g,c,x,y,z,w,h,d)

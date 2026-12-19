@@ -18,8 +18,8 @@ export function automaton(){
  cylinder(body,copper,0,.21,0,.61,.112)
  for(let j=0;j<3;j++){
    const w=1.21+j*.18,y=.55+j*.29
-   oval(body,glaze,0,y,0,w,.57,1.09)
-   oval(body,gold,0,y-.103,0,w+.023,.32,1.13)
+   oval(body,glaze,0,y,0,w,.57,1.22)
+   oval(body,gold,0,y-.103,0,w+.023,.32,1.24)
  }
  for(const k of [-1,1]){
    for(let i=0;i<3;i++){
@@ -69,6 +69,11 @@ export function automaton(){
    cylinder(elbow,teal,0,-.312,0,.232,.481)
    for(const y of [-.214,-.499])cylinder(elbow,gold,0,y,0,.247,.078)
    oval(elbow,iron,0,-.658,.035,.472,.466,.494)
+   for(let n=0;n<3;n++){
+     oval(elbow,ink,0,-.593-n*.092,.211,.407,.141,.244)
+     oval(elbow,copper,.135*k,-.589-n*.092,.23,.139,.116,.143)
+   }
+   oval(elbow,iron,-k*.158,-.644,.22,.186,.27,.186)
    const leg=joint(hips,k*.383,0,0)
    oval(leg,iron,0,-.296,0,.495,.879,.623)
    const knee=joint(leg,0,-.588,0)
@@ -89,8 +94,14 @@ export function automaton(){
  part(blade,gold,0,1.887,0,.638,.12,.222)
  part(blade,iron,0,2.57,0,.33,1.36,.149)
  part(blade,0xf9f0db,-.155,2.57,0,.103,1.38,.163)
- part(blade,glaze,0,3.269,0,.262,.262,.13).rotation.z=PI*.25
- part(blade,gold,.103,2.309,.093,.034,.614,.035)
+ const point=part(blade,glaze,0,3.41,0,.214,.34,.096)
+ point.geometry=new T.CylinderGeometry(0,1,1,4)
+ part(blade,gold,0,3.233,0,.332,.042,.161)
+ for(const k of [-1,1]){
+   part(blade,gold,.102,2.369,k*.074,.034,.817,.017)
+   part(blade,gold,.102,2.805,k*.074,.072,.072,.018).rotation.z=.785
+   part(blade,teal,0,1.88,k*.111,.138,.138,.034).rotation.z=.785
+ }
  bake(blade,false)
  const shadow=new T.Mesh(new T.CircleGeometry(1,20),new T.MeshBasicMaterial({color:ink,transparent:true,opacity:.49,depthWrite:false}))
  shadow.rotation.x=-PI/2;shadow.position.y=.03;shadow.scale.set(1.21,.79,1);g.add(shadow)

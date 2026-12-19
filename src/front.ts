@@ -3,6 +3,7 @@ import {rampart} from './rampart'
 import {battery,effects,mounted} from './siege'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {shaft,cord,rim} from './scenery'
 import {actor} from './actors'
 const V=T.Vector3
 const stone=0x926352,black=0x241c28,steel=0x49404a,brass=0xffb946
@@ -38,18 +39,60 @@ export function battlefield(renderer:T.WebGLRenderer){
  scene.add(wall,rubble)
  for(let i=-8;i<=8;i++){
    block(wall,i%2?stone:0x855647,i*1.32,.55,5.7,1.31,1.37,5.6)
-   block(wall,0xab7860,i*1.32,1.29,5.7,1.3,.12,5.58)
-   if(i%3!==0)block(wall,stone,i*1.32,1.76,3.1,1.29,1,.73)
+   for(let j=0;j<8;j++){
+     block(wall,[0xb48169,0xb37c59,0xa67259,0xad7256][(i*7+j+64)%4],i*1.32,1.295,3.22+j*.699,1.303,.11,.683)
+   }
+   if(i%3!==0){
+     const x=i*1.32
+     block(wall,0x593c3b,x,1.76,3.1,1.291,.844,.718)
+     for(let n=0;n<3;n++){
+        const widths=n===1?[.303,.65,.303]:[.633,.633]
+        let dx=x-.645
+        for(const w of widths){
+           block(wall,[0x926454,0x955e4b,0x9d6b53,0x815248][(n+48+i+Math.round(4*dx))&3],dx+w*.5,1.495+n*.263,3.107,w,.251,.745)
+           dx+=w+.014
+        }
+     }
+     block(wall,0x725152,x,2.169,3.1,1.319,.106,.86)
+     block(wall,0xb18c72,x,2.25,3.1,1.307,.079,.827)
+   }
  }
  for(let i=0;i<96;i++){
-   const p=block(rubble,i%2?stone:0x684244,Math.sin(i*38)*9,.1+(i%4)*.13,3+(i%9)*.68,.9,.79,.62)
+   const p=block(rubble,[stone,0x825343,0x70423b,0xb5886a,0x624344][i%5],Math.sin(i*38)*9,.131+(i%4)*.111,3+(i%9)*.68,.53+.137*(i%4),.39+(i%5)*.085,.442+.119*(i%3),i%3===1)
    p.rotation.set(i,i*.7,i*.3)
    if(Math.abs(p.position.x)<2.32&&p.position.z>3.25&&p.position.z<6.6)p.position.y=-.31
+ }
+ for(let i=0;i<188;i++){
+    const x=9*Math.sin(i*61.6),z=3+(i%17)*.193
+    if(Math.abs(x)<1.93&&z>3.69)continue
+    const r=.089+(i%9)*.041
+    block(rubble,[0x6b443f,0x8d5a48,0xab745c][i%3],x,.258+.13*Math.sin(i*.7),z,r*1.38,r*.73,r,true).rotation.y=i*.7
+ }
+ // Snapped beams outside the actors' close-up.
+ for(const k of [-1,1]){
+   cord(rubble,0x543335,[k*2.62,.34,5.24],[k*4.81,1.28,3.52],.162,.63)
+   cord(rubble,0x935738,[k*2.41,.41,5.17],[k*3.83,.764,4.33],.076,.41)
+   for(let j=0;j<5;j++){
+     block(rubble,0x4b3540,k*(2.42+j*.135),.49,3.81+j*.173,.62,.123,.437).rotation.set(.24,.82,.16+j*.123)
+   }
  }
  batch(wall);batch(rubble)
  const poles=[-6.5,-2.13,2.13,6.5].map(x=>{
    const o=new T.Group();o.position.set(x,0,-6);scene.add(o)
-   block(o,stone,0,2.15,0,.37,4.3,.42);block(o,black,0,4.2,0,.61,.31,.65)
+   shaft(o,0x81574c,0,2.15,0,.259,4.3,.734,8)
+   block(o,black,0,4.2,0,.61,.31,.65)
+   for(let j=0;j<8;j++){
+     const a=Math.PI*j*.25
+     cord(o,0xb18964,[.236*Math.cos(a),.55,.236*Math.sin(a)],[.188*Math.cos(a),3.85,.188*Math.sin(a)],.042)
+   }
+   for(const h of [.24,.46,.74,3.45,3.76,4.19,4.39]){
+     const r=h<1?.365:.304
+     shaft(o,h===4.19?brass:steel,0,h,0,r,.115,1,8)
+     shaft(o,0xd3994e,0,h+.08,0,r,.039,1,8)
+   }
+   rim(o,brass,0,4.212,.343,.151)
+   block(o,0x842823,0,4.21,.324,.145,.145,.058).rotation.z=.785
+   batch(o)
    return o
  })
  const wires=[0,1,2].map(i=>{const o=block(scene,0xecce98,road(i),4.16,-6,4.3,.085,.08);return o})

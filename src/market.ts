@@ -1,5 +1,6 @@
+import {paving,barricade,cart,banners,arch,jar} from './craft'
 import * as T from 'three'
-import {bake,part,oval,lantern,dark,cream,gold,wood,red,tile} from './scenery'
+import {bake,part,oval,lantern,cord,shaft,rim,dark,cream,gold,wood,red,tile} from './scenery'
 const pi=Math.PI
 // Paint the parade brocade at game start so the embroidery costs just one draw.
 function carpet(){
@@ -54,30 +55,6 @@ function tree(g:T.Group,x:number,z:number,h:number){
    }
  }
 }
-function cart(g:T.Group,k:number){
- const x=9*k,z=9.85
- part(g,wood,x,.62,z,2.55,.29,1.32)
- for(const s of [-1,1]){
-    part(g,dark,x,.87,z+s*.66,2.67,.26,.12)
-    for(const i of [-1,1]){
-      oval(g,dark,x+i*.82,.44,z+s*.69,.86,.87,.14)
-      oval(g,0xc87939,x+i*.82,.44,z+s*.74,.65,.65,.14)
-      oval(g,blackIron,x+i*.82,.44,z+s*.8,.25,.25,.11)
-    }
- }
- for(let i=-2;i<=2;i++)for(let j=0;j<2;j++){
-    const xx=x+i*.46,zz=z+j*.51-.25
-    if(k<0){
-      part(g,j?0xc48744:0x8c5436,xx,1.1,zz,.44,.61,.48)
-      part(g,dark,xx,1.14,zz,.45,.09,.5)
-    }else{
-      oval(g,tile,xx,1.05,zz,.43,.51,.45)
-      part(g,brass,xx,1.32,zz,.22,.13,.23)
-      part(g,red,xx,1.4,zz,.25,.09,.26)
-    }
- }
-}
-const blackIron=0x282435,brass=0xd28932
 function shop(g:T.Group,sign:number,x:number,z:number,n:number){
  const silk=[0x955331,0x1a6968,0x932032,0x265368,0xbc6325][n%5]
  part(g,0xce884f,x+sign*2.4,2.05,z,4.7,4.1,5.8)
@@ -95,20 +72,43 @@ function shop(g:T.Group,sign:number,x:number,z:number,n:number){
  for(let i=0;i<9;i++){
    const zz=z-1.92+i*.48
    part(g,i%4===0?cream:silk,x-sign*.98,2.65,zz,2.42,.11,.49).rotation.z=.29*sign
-   part(g,i%4===0?cream:silk,x-sign*2.13,2.22,zz,.1,.31,.49)
+   const dye=i%4===0?cream:silk
+   part(g,dye,x-sign*2.13,2.22,zz,.1,.31,.49)
+   oval(g,dye,x-sign*2.13,2.079,zz,.116,.312,.469)
+   part(g,gold,x-sign*2.194,2.244,zz,.045,.044,.48)
+   if(i%2===0)shaft(g,gold,x-sign*2.14,1.865,zz,.042,.17,.53,6)
  }
- for(const k of [-1,1])part(g,wood,x-sign*2,.99,z+k*2,.13,2.3,.13)
+ for(const k of [-1,1]){
+   shaft(g,wood,x-sign*2,1.142,z+k*2,.088,2.314)
+   for(const y of [.23,.339,1.96,2.19])shaft(g,0xc18034,x-sign*2,y,z+k*2,.108,.068)
+   for(const j of [0,1,2,3]){
+     const xx=x+sign*(.47+j*1.212)
+     part(g,dark,xx,1.66,z+k*2.93,.923,1.53,.128)
+     for(let a=-2;a<=2;a++)part(g,0xb76535,xx+a*.15,1.66,z+k*3.016,.05,1.47,.081)
+     for(let a=-1;a<=1;a++)part(g,0xae5532,xx,1.66+a*.43,z+k*3.046,.938,.068,.063)
+   }
+   for(const h of [.17,.42])part(g,tile,x+sign*2.44,h,z+k*2.952,4.68,.238,.154)
+   part(g,red,x+sign*2.43,3.24,z+k*2.952,4.73,.19,.23)
+   part(g,gold,x+sign*2.43,3.1,z+k*2.952,4.73,.062,.2)
+ }
  part(g,wood,x-sign*1.75,.52,z,1,1,4)
  part(g,dark,x-sign*1.75,1,z,1.25,.12,4.25)
+ for(const y of [.19,.83])part(g,0xc88643,x-sign*2.275,y,z,.118,.058,4.07)
+ for(let j=-2;j<=2;j++){
+   part(g,dark,x-sign*2.284,.5,z+j*.79,.13,.69,.077)
+   part(g,gold,x-sign*2.355,.68,z+j*.79,.049,.072,.074,true)
+ }
  for(let j=0;j<6;j++){
    const zz=z-1.45+j*.57
    if(n===3&&sign===1){
-     part(g,0xc4ddce,x-sign*2,1.18,zz,.7,.09,.13)
+     const angle=.19*Math.sin(j*9)
+     part(g,0xc4ddce,x-sign*2,1.18,zz,.7,.09,.13).rotation.y=angle
      part(g,gold,x-sign*1.6,1.17,zz,.13,.14,.26)
+     part(g,0x48222d,x-sign*1.37,1.17,zz,.32,.11,.115)
+     oval(g,gold,x-sign*1.19,1.17,zz,.104,.134,.128)
    }else if(n===2&&sign===-1){
-     oval(g,0x623649,x-sign*1.85,1.35,zz,.55,.67,.55)
-     part(g,brass,x-sign*1.85,1.56,zz,.49,.07,.46)
-     oval(g,red,x-sign*1.85,1.71,zz,.31,.18,.31)
+     jar(g,x-sign*1.78,1.06,zz,j%2?.776:.888,j%2?0x60344a:0x237575)
+     shaft(g,cream,x-sign*2.21,1.141,zz,.067,.163,1.5,10)
    }else if((n+sign)%2){
      const dye=[0xca3622,0xf5ac3f,0x216963][j%3]
      for(let r=0;r<3;r++)part(g,dye,x-sign*1.91,1.17+r*.16,zz,.89,.14,.51)
@@ -121,7 +121,7 @@ function shop(g:T.Group,sign:number,x:number,z:number,n:number){
 }
 
 export function market(scene:T.Scene){
- const g=new T.Group();scene.add(g,carpet())
+ const g=new T.Group();scene.add(g,carpet());paving(scene)
  const wings:T.Group[]=[]
  for(const k of [-1,1]){
    const wing=new T.Group()
@@ -151,16 +151,12 @@ export function market(scene:T.Scene){
      for(let j=0;j<2;j++)part(g,[0xb89b7d,0xb59a84,0xc8b491,0xcbb18a][(n*7+j*3)%4],k*(4.42+j*1.27),.014,z,1.235,.026,.978)
      if(z> -8.55)part(g,0xa57d5f,k*3.72,.017,z,.099,.032,.99)
    }
-   for(let n=0;n<5;n++)part(g,dark,k*(3.6+n*.65),.62,23,.17,2,.18).rotation.z=k*.64
-   for(const y of [.45,.94])part(g,wood,k*4.95,y,23,3.68,.16,.23)
+   barricade(g,k)
    for(const z of [25.7,17.8,1,-5.9,-18]){
      const x=k*(z<0?8.56:6.72)
      part(g,wood,x,2.5,z,.15,5,.16)
      part(g,gold,x,5.04,z,.27,.31,.27,true)
-     part(g,red,x,3.32,z,1.02,2.78,.081)
-     for(const j of [-1,1])part(g,gold,x,3.32+j*1.17,z+.054,1,.072,.041)
-     part(g,gold,x,3.44,z+.062,.58,.58,.06).rotation.z=.78
-     part(g,red,x,3.44,z+.108,.32,.32,.05).rotation.z=.78
+     banners(g,x,z+.094,3.37,.938,2.62,z===1?0x174b57:red)
      lantern(g,x-k*.86,4,z)
    }
    // Raised drum stands and weapon racks.
@@ -168,6 +164,9 @@ export function market(scene:T.Scene){
      const x=k*7.19
      part(g,dark,x,.39,z,1.2,.74,1.06)
      oval(g,red,x,1.28,z,1.46,1.48,1.32)
+     rim(g,dark,x,1.28,z+.398,.63)
+     for(let i=0;i<20;i++)part(g,gold,x+.58*Math.sin(i*.31416),1.28+.58*Math.cos(i*.31416),z+.504,.083,.083,.079,true)
+     for(const k of [-1,1])cord(g,wood,[x+k*.48,.82,z+.642],[x-k*.384,1.685,z+.691],.034)
      for(const [color,r,a] of [[gold,1.24,.36],[dark,1.13,.43],[cream,1.01,.51],[red,.38,.551]])
         oval(g,color,x,1.28,z+a,r,r,.26)
    }
@@ -194,20 +193,12 @@ export function market(scene:T.Scene){
     for(let i=0;i<4;i++){
        const x=(4.15+i*1.77)*k
        part(g,wood,x,2.25,-19.91,.22,4.59,.21)
-       part(g,i%2?0x822532:0x175656,x,2.76,-19.72,1.38,3.18,.1)
-       part(g,gold,x,2.76,-19.62,.69,.69,.09).rotation.z=.785
+       banners(g,x,-19.72,2.76,1.38,3.18,i%2?0x822532:0x175656)
     }
     lantern(g,k*3.2,3.7,-19.6)
     part(g,dark,k*3.2,2.3,-20,.42,4.6,.48)
  }
- for(let j=-5;j<=5;j++){
-   part(g,j%2?0x683325:wood,j*.56,2.25,-21,.53,4.45,.52)
-   for(const h of [1,2.3,3.6])part(g,gold,j*.56,h,-20.72,.09,.09,.11)
- }
- for(let i=0;i<3;i++){
-   part(g,red,0,5+i*1.55,-21,11-i*2,1.45,3)
-   part(g,tile,0,5.85+i*1.55,-21,13-i*2,.49,4)
- }
+ arch(g)
  bake(g)
  return (x:number,z:number)=>{
    wings.forEach((wing,i)=>wing.visible=z>12.72||z<4.35||x*(i?1:-1)<5.76)

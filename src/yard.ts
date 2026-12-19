@@ -3,7 +3,8 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import ground from '../assets/sand.png'
 import {actor} from './actors'
 import {Gait} from './motion'
-import yard from '../assets/yard.gz?url'
+import {targetFaces} from './archeryArt'
+import yard from '../assets/yard-v6.gz?url'
 import {clear,clamp,type Point} from './physics'
 import {makeBow} from './bow'
 const V=T.Vector3
@@ -26,7 +27,7 @@ export async function createYard(canvas:HTMLCanvasElement){
      o.material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
    }
  })
- scene.add(model.scene)
+ scene.add(model.scene);targetFaces(scene)
  sand.wrapS=sand.wrapT=T.RepeatWrapping;sand.repeat.set(9,9)
  const soil=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshLambertMaterial({map:sand}))
  soil.rotation.x=-Math.PI/2;soil.receiveShadow=true
@@ -41,7 +42,7 @@ export async function createYard(canvas:HTMLCanvasElement){
  player.sprite.material.transparent=true
  player.sprite.renderOrder=5
  scene.add(hero)
- const petals=new T.InstancedMesh(new T.PlaneGeometry(.095,.05),new T.MeshBasicMaterial({color:0xffac84,side:T.DoubleSide}),85)
+ const petals=new T.InstancedMesh(new T.CircleGeometry(.041,6),new T.MeshBasicMaterial({color:0xffac84,side:T.DoubleSide}),85)
  scene.add(petals)
  const tmp=new T.Object3D()
  const arrows:T.Group[]=[]
@@ -105,7 +106,7 @@ export async function createYard(canvas:HTMLCanvasElement){
     player.pose(drawing?3:gait.face,drawing?(held<.1?9:10):gait.frame)
     for(let i=0;i<petals.count;i++){
       tmp.position.set((i*23.49+time*.71)%20-10,7-(time*.51+i*.67)%7,(i*37.24+time*.3)%15-8)
-      tmp.rotation.set(i+time,2*i+time*1.8,time+i*.27)
+      tmp.scale.set(1.26,.68,1);tmp.rotation.set(i+time,2*i+time*1.8,time+i*.27)
       tmp.updateMatrix();petals.setMatrixAt(i,tmp.matrix)
     }
     petals.instanceMatrix.needsUpdate=true;renderer.render(scene,camera)
@@ -120,5 +121,3 @@ export async function createYard(canvas:HTMLCanvasElement){
  function removeMiss(){const a=arrows.pop();if(a)scene.remove(a)}
  return {pos,move,render,reset,shoot,place,project,removeMiss,renderer,sand,homecoming}
 }
-
-
