@@ -34,7 +34,7 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
  let stage=0,phase:Phase='read',lines:Line[]=[],line=0,next=()=>{}
  let team=false,gift=false,shield=0,hp=4,lane=1,round=0,hits=0,wire=0,energy=6,fallen=false,side=false
  let t=0,clock=0,elapsed=0,range=0,act=0,damage=0,feedback=0,delay=0,cool=0,breath=4
- let recognized=false,collapsed=false
+ let attack=false,recognized=false,collapsed=false,retreatAt=-1,fireAt=-1,downAt=-1
  let draft:number[]=[],anchor={hp,shield},mark={x:50,y:50},cursor={x:50,y:50},held=false,slow=false,loading=0
  const buttons=Array.from(options.querySelectorAll('button'))
  const target=()=>stage===1?round:targets[(round+(stage===2?0:stage))%targets.length]
@@ -61,6 +61,8 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
  function showLine(){
    el('who').textContent=lines[line][0];el('words').textContent=lines[line][1]
    el('turn').textContent=phase==='lost'?'重试本段　▸':'继续　▸'
+   if(stage===7&&line===2)retreatAt=t
+   if(stage===5&&line===2)fireAt=t
    if(stage===7&&line===5)clock=0
    if(el('who').textContent==='安铁牛'&&stage===4)note(185,2,.062,0,77)
  }
@@ -87,7 +89,7 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
  }
  function chapter(i:number){
    stage=i;collapsed=i>4;clock=elapsed=range=act=damage=delay=0;lane=1
-   side=false;fallen=false;round=0;hits=0
+   side=false;fallen=false;round=0;hits=0;fireAt=retreatAt=downAt=-1
    if(i===3||i===5)hp=Math.min(6,hp+1)
    anchor={hp,shield}
    score(i===4||i===7?'quiet':'war')
@@ -95,7 +97,7 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
    if(i===0&&team)intro.unshift(['胡城 · 改编支线','最后一辆车进了算城。伊嗣安顿伤员，玛纳留下守缺口。'+(gift?'伊嗣将那柄匕首系在腰间。':'')])
    if(i===4){
      say(intro,()=>{
-       phase='cut';clock=0;data();collapsed=true;el('void').hidden=false
+       phase='cut';clock=0;data();collapsed=true
        for(let j=0;j<3;j++)note(94,.72,.21,j*.79,30)
      })
    }else if(i===7)say(intro,()=>{phase='end';data()})
@@ -103,10 +105,11 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
  }
  function begin(){
    phase=stage===0?'deploy':'fight'
-   clock=round=hits=elapsed=range=damage=act=delay=cool=loading=0
+   clock=round=hits=elapsed=range=damage=act=delay=cool=loading=0;attack=false
    breath=4;lane=stage===0?0:1;held=slow=side=fallen=false;cursor={x:50,y:50}
    if(stage===1)wire=0
    if(stage===4)score('war')
+   if(stage===5)fireAt=-1
    data();refresh()
  }
  function start(leave:boolean,knife:boolean){
@@ -150,12 +153,13 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
      else notice(stage===2?'避开炮火':stage===4?'陌刀破阵':'击退')
    }else hurt()
    if(phase!=='fight')return
-   delay=.53
+   attack=stage===4&&success
+   delay=stage===1||stage===2||stage===4?.86:.53
  }
  function doneRound(){
    round++;hits=elapsed=range=0
    if(round>=rounds()){
-     if(stage===1&&wire===7)hp=Math.min(5,hp+1)
+     if(stage===1&&wire===7)hp=Math.min(6,hp+1)
      chapter(stage+1)
    }
  }
@@ -192,13 +196,13 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
        side=true;recognized=false;phase='fight';clock=range=0;data()
      })
    }else{
-     fallen=true;score('quiet')
+     fallen=true;downAt=t;score('quiet')
      say([['算城','金甲骑士应声落马。']],()=>chapter(7))
    }
  }
  function key(k:string){
    if(keyFire(k)&&(phase==='read'||phase==='lost'||phase==='end')){advance();return}
-   if(phase!=='fight'&&phase!=='deploy')return
+   if(delay>0||phase!=='fight'&&phase!=='deploy')return
    if(aim()){
      if(keyFire(k))held=true
      return
@@ -229,6 +233,7 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
    if((feedback-=dt)<=0)el('feedback').hidden=true
    if(phase==='cut'){
      clock+=dt
+     el('void').hidden=clock<1.69
      if(clock>=2.7)say(farewell,begin)
    }else if(phase==='fight'){
      if(stage===6){
@@ -253,7 +258,8 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
    }else if(stage===7&&line>=5)clock+=dt
    if(!orders.hidden)refresh()
    const dialog=phase==='read'||phase==='lost'||phase==='end'
-   mark=field.render({stage,t,clock,lane,alert:target(),range,act,team,fall:collapsed,wire,damage,dialog,side,fallen,retreat:stage===7&&line>=2,deploy:draft,loss:stage===4&&collapsed&&phase==='read'})
+   mark=field.render({stage,t,clock,lane,alert:target(),range,act,team,fall:collapsed,wire,damage,dialog,side,fallen,retreat:retreatAt<0?-1:t-retreatAt,burn:fireAt<0?-1:t-fireAt,deploy:draft,loss:stage===4&&collapsed&&phase==='read',
+     attack:attack&&stage===4&&delay>0,impact:delay>0?clamp(1-delay/.86,0,1):0,collapse:phase==='cut'?clock:-1,line,down:downAt<0?0:clamp((t-downAt)*1.6,0,1)})
    if(aim()){
      const set=(id:string,p:{x:number,y:number})=>{const s=el(id).style;s.left=p.x+'%';s.top=p.y+'%'}
      set('lock',mark);set('cross',cursor)

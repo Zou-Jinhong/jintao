@@ -23,6 +23,11 @@ export class Gait{
    const a=pos.x-x,b=pos.z-z,l=Math.hypot(a,b)
    this.moving=l>.00001
    this.distance+=l
-   if(this.moving)this.face=Math.abs(a)>Math.abs(b)+.00001?a<0?1:2:b<0?3:0
+   if(this.moving){
+     // Face along actual travel, including motion along a wall.
+     if(Math.abs(a)<Math.abs(b)*.4142)this.face=b<0?3:0
+     else if(Math.abs(b)<Math.abs(a)*.4142)this.face=a<0?1:2
+     else this.face=(b<0?6:4)+(a>0?1:0)
+   }
  }
 }

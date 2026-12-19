@@ -17,9 +17,9 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
  let timer=0,t=0,stage=0,breath=100,gift=false,homecoming=false,beat=-1
  let after=()=>{},lines:Line[]=[],read=-1
  const points=[
-   {x:2.7,z:12,name:'街口的拒马'},
-   {x:-2.95,z:8,name:'酒肆 · 柘枝舞'},
-   {x:3.22,z:2,name:'武具摊 · 匕首'},
+   {x:2.4,z:21.62,name:'街口的拒马'},
+   {x:-5.15,z:15.28,name:'酒肆 · 柘枝舞'},
+   {x:5.04,z:4.55,name:'武具摊 · 匕首'},
    {x:0,z:-7.65,name:'广场 · 五方狮子舞'}
  ]
  const names=['胡城外','市城酒肆','武具摊','巡游广场']
@@ -48,8 +48,8 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
  }
  function reset(){
    stage=t=timer=0;homecoming=false;mode='street';beat=-1;gift=false;gait.reset();escort.reset()
-   pos.set(0,.08,14.6);friend.set(1.2,.08,14)
-   camera.position.set(0,8.3,24)
+   pos.set(0,.08,25.65);friend.set(1.2,.08,25.12)
+   camera.position.set(0,6.2,35.7)
    score('street');renderer.shadowMap.needsUpdate=true
    say([['伊嗣','你放心吧，玛纳不在。今天就我们两个。'],['伊嗣','就当是……就当是陪我好了。'],['莫潘','我原想问，他怎么有空来看狮子舞。可他这么一说，我只好低头去理早就理好的裙摆。'],['莫潘','我们走吧。']])
  }
@@ -129,18 +129,30 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
    ]
    say(leave?alone:stay,()=>defend(leave,gift))
  }
+ function lane(){return mode==='street'&&Math.abs(pos.x)>10.86&&pos.z>7&&pos.z<12.63}
  function interact(){
    if(read!==-1){if(!by('more').hidden)advance();return}
-   if(mode==='street'&&near())visit()
+   if(lane()){
+     if(pos.x<0)say([
+       ['西巷 · 粮车','一只麻雀落在米袋上，啄了几口。车夫伸了手，又缩了回去。'],
+       ['车夫','别赶它。明儿我把车推上城头，它再上哪儿找我去？'],
+       ['莫潘 · 心声','袋口漏下来的那一点米，我方才还在心里算，够几个人吃几顿。']
+     ])
+     else say([
+       ['东巷 · 陶罐','小伙计把罐子一只只裹进旧衣裳里。伊嗣俯身去闻，马上掩住了鼻子。'],
+       ['伊嗣','石脂。离灯远些。'],
+       ['莫潘 · 心声','红纸底下，还露着半个“酒”字。酒肆的鼓声从巷子那头传过来。']
+     ])
+   }else if(mode==='street'&&near())visit()
  }
- function near(){return Math.hypot(pos.x-target().x,pos.z-target().z)<2.35}
+ function near(){return (stage!==0||pos.z<22.28)&&Math.hypot(pos.x-target().x,pos.z-target().z)<2.35}
  function update(dt:number,ax:number,az:number){
    const canvas=renderer.domElement
    const w=Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.55,1760/canvas.clientWidth))
    if(w&&Math.abs(canvas.width-w)>1)renderer.setSize(w,Math.round(w*9/16),false)
    t+=dt
    const speaking=read!==-1
-   if(!speaking)timer+=dt
+   if(!speaking||mode==='parade'||mode==='alarm')timer+=dt
    const run=mode==='run',show=mode==='parade'||mode==='alarm',panic=mode==='alarm'||run||mode==='gate'
    by('city').classList.toggle('alarm',panic)
    if(homecoming){
@@ -157,13 +169,14 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
    if(mode==='street'){
       if(!speaking)gait.step(pos,ax,az,dt,streetClear)
       escort.follow(friend,pos,dt,speaking)
+      if(pos.z>7&&pos.z<12.63&&Math.abs(pos.x)>3.1)by('districtName').textContent=pos.x<0?'西巷 · 粮车':'东巷 · 陶罐'
       if(!speaking){
-        action.hidden=!near()
-        message=near()?'E　'+s.name:'前往 '+s.name+'　'+(s.z<pos.z-1?'↑ ':s.z>pos.z+1?'↓ ':'')+(s.x>pos.x+1?'→':s.x<pos.x-1?'←':'')
+        action.hidden=!near()&&!lane()
+        message=lane()?(pos.x<0?'E　西巷粮车':'E　东巷陶罐'):near()?'E　'+s.name:'前往 '+s.name+'　'+(s.z<pos.z-1?'↑ ':s.z>pos.z+1?'↓ ':'')+(s.x>pos.x+1?'→':s.x<pos.x-1?'←':'')
       }
    }else if(show){
       const tick=Math.floor(timer*(panic?6:2))
-      if(!speaking&&beat!==tick){
+      if(beat!==tick&&(!speaking||!panic)){
         beat=tick
         note(panic?115:138,.43,panic?.24:.13,0,38)
       }
@@ -193,10 +206,10 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
    else prince.pose(speaking?right?1:2:run?0:3,run&&!speaking?1+Math.floor(timer*11)%8:0)
    guide.textContent=message;guide.hidden=!message
    animate(t,show?timer:-1,run?timer:-1,panic,mode==='gate')
-   const z=show?-11.68:pos.z+(run?1.42:speaking?1.15:-.84)
-   const x=show?0:speaking?(pos.x+friend.x)*.41:pos.x*.5
-   camera.position.lerp(new T.Vector3(x,show?6.2:speaking?5.9:8.3,z+(show?11.4:speaking?9:10.6)),1-Math.exp(-dt*6))
-   camera.lookAt(x,show?1.36:speaking?1.02:.58,z);camera.updateMatrixWorld()
+   const z=show?-11.95:pos.z+(run?1.42:lane()?.32:speaking?1.15:-.84)
+   const x=show?0:speaking?(pos.x+friend.x)*.49:pos.x*.83
+   camera.position.lerp(new T.Vector3(x,show?5.82:lane()?7.42:speaking?5.68:8.55,z+(show?12.2:speaking?9.23:11.48)),1-Math.exp(-dt*6))
+   camera.lookAt(x,show?1.33:speaking?1.02:.58,z);camera.updateMatrixWorld()
    const mark=by('destination')
    mark.hidden=mode!=='street'||speaking
    if(!mark.hidden){

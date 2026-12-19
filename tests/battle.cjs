@@ -24,8 +24,17 @@ fs.mkdirSync('.work',{recursive:true})
    })
    if(!seen.has(s+f)){
      seen.add(s+f);console.log(s,f,head,c)
+     if(s===2&&f==='fight')assert.match(await p.textContent('#warStatus'),/守备 6/,'全数断索后不应扣减满守备')
      if(f==='fight'||s===0||s===7||s===4)await snap('stage'+s+f)
    }
+   if(f==='cut'&&!seen.has('rescue')){
+     seen.add('rescue');await p.waitForTimeout(715);await snap('rescue')
+   }
+   if(f==='fight'&&s===2&&r>78&&r<93&&!seen.has('cannon')){
+     seen.add('cannon');await snap('cannon')
+   }
+   if(f==='read'&&head==='侧翼'){await p.waitForTimeout(1230);await snap('fire')}
+   if(f==='read'&&head==='远处的呼喊'){await p.waitForTimeout(960);await snap('standard')}
    if(f==='end'){await p.click('#backHome');break}
    if(f==='lost'){
      if(!verifyRetry)throw Error('lost unexpectedly')
@@ -38,7 +47,12 @@ fs.mkdirSync('.work',{recursive:true})
     const j=buttons.findIndex(x=>x.includes('danger')||x.includes('ready'))
     if(s===1&&r>42&&r<69)await key('Space')
     if(s===2&&j!==-1&&buttons[j].includes('chosen'))await key(String((j+1)%3+1))
-    if(s>=3&&s<=5&&j!==-1&&!verifyRetry)await key(String(j+1))
+    if(s>=3&&s<=5&&j!==-1&&!verifyRetry){
+      await key(String(j+1))
+      if(s===4&&!seen.has('slash')){
+        seen.add('slash');await p.waitForTimeout(410);await snap('slash')
+      }
+    }
     if(s===6&&(!c.includes('等骑士'))){
       if(!missed){await p.mouse.click(130,205);missed=true}
       const r=await p.locator('#lock').boundingBox()
@@ -48,6 +62,7 @@ fs.mkdirSync('.work',{recursive:true})
    await p.waitForTimeout(100)
   }
   assert.ok(seen.has('7end'))
+  assert.ok(seen.has('rescue'))
   if(process.argv.includes('--retry'))assert.ok(seen.has('3lost'))
   for(let i=1;i<7;i++)assert.ok(seen.has(i+'fight'))
   await p.waitForSelector('#home:visible')
