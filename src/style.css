@@ -71,4 +71,54 @@ strong{color:#ffc568;font:1.42cqw KaiTi,serif}
 .record span{padding:.65cqw;border:1px solid #aa8455;font:1.32cqw KaiTi}
 @media(max-aspect-ratio:1/1){body:after{content:'横屏游玩体验更佳';position:absolute;bottom:10%;font:16px KaiTi}}
 @media(prefers-reduced-motion:reduce){#leaves{display:none}}
+/* Gilt chapter tabs, brocade borders and a peach bough behind the dialogue. */
+#game :is(header,#battleName){
+ background:linear-gradient(103deg,#101829f7,#272130de 80%,#1f1728c2);
+ border-block-color:#dfa864;padding-right:2.7cqw;
+ clip-path:polygon(0 0,100% 0,calc(100% - 1.25cqw) 50%,100% 100%,0 100%)
+}
+#game :is(header,#battleName):after{
+ content:'';position:absolute;top:50%;right:1.65cqw;width:.48cqw;height:.48cqw;
+ transform:translateY(-50%) rotate(45deg);background:#ffe2a3;box-shadow:0 0 .55cqw #ffb743
+}
+#game :is(#script,#warPage,#orders){
+ --ink:#102632;--edge:#332331;
+ background:linear-gradient(103deg,var(--ink),#181924eb 54%,var(--edge));
+ box-shadow:0 0 0 .31cqw #191520,0 .48cqw 1.8cqw #150f1c94,inset 0 0 2.5cqw #090e1a70;
+ border:1px solid #d4a363;isolation:isolate
+}
+#game :is(#warPage,#orders){--ink:#291822;--edge:#181829}
+#game :is(#script,#warPage):before{
+ content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:url('./peach.svg') right top / auto 100% no-repeat;opacity:.145
+}
+#game :is(#script,#warPage,#orders):after{
+ content:'';position:absolute;inset:.3cqw;pointer-events:none;z-index:-1;
+ background:linear-gradient(#e9b572 0 0) top left,linear-gradient(#e9b572 0 0) bottom left,linear-gradient(#e9b572 0 0) top right,linear-gradient(#e9b572 0 0) bottom right;
+ background-size:1.45cqw .14cqw;background-repeat:no-repeat;
+ border-inline:.15cqw solid #e9b57299
+}
+#game :is(#speaker,#who){
+ display:flex;align-items:center;gap:.9cqw;font:2.12cqw Ma,KaiTi;letter-spacing:.1em;
+ color:#ffdb95;text-shadow:0 0 .6cqw #ff972240
+}
+#game :is(#speaker,#who):before{
+ content:'';width:.72cqw;height:.72cqw;background:#b63822;border:1px solid #efb65c;
+ box-shadow:inset 0 0 0 .16cqw #792724;transform:rotate(45deg)
+}
+#game :is(#speaker,#who):after{
+ content:'';flex:1;height:1px;background:linear-gradient(90deg,#d69755ac,transparent 66%)
+}
+#game :is(#speech,#words){font:1.63cqw/1.62 KaiTi,serif;letter-spacing:.045em;margin:.65cqw 0 .28cqw}
+#game :is(#more,#turn){font-size:1.28cqw;bottom:.94cqw;color:#ffcf82}
+#game #caption{
+ background:linear-gradient(90deg,transparent,#171624e8 15% 85%,transparent);
+ border:0;padding:.93cqw 4.3cqw;letter-spacing:.12em;text-shadow:0 2px 4px #1b1121
+}
+#game #roads .danger{background:linear-gradient(90deg,#83221c,#b04321,#83221c);border-color:#e98743}
+#game #roads .ready{background:linear-gradient(90deg,#77421b,#a46a2a,#77421b)}
+#game #roads .chosen{box-shadow:inset 0 0 1cqw #ffe4a031,0 0 .68cqw #ffc7696b}
+#game #warHelp{font-size:1.23cqw}
+.actions:has(button:nth-child(4)){display:grid;grid-template-columns:1fr 1fr;gap:.75cqw 1cqw}
+.actions:has(button:nth-child(4)) button{width:100%;font-size:1.4cqw}
 

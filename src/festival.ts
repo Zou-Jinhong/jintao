@@ -1,3 +1,4 @@
+import {film} from './lens'
 import * as T from 'three'
 import {district} from './district'
 import {Companion,streetClear} from './companion'
@@ -216,7 +217,10 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
       const v=new T.Vector3(s.x,1.35,s.z).project(camera)
       mark.style.left=clamp((1+v.x)*50,6,94)+'%';mark.style.top=clamp((1-v.y)*50,17,80)+'%'
    }
-   renderer.render(scene,camera);renderer.shadowMap.autoUpdate=false
+   if(show)film(renderer,scene,camera,9,15.2,6,panic?1:0)
+   else if(speaking)film(renderer,scene,camera,8.5,12.5,5.5,panic?1:0)
+   else film(renderer,scene,camera,10.8,16.2,7.8,panic?1:0)
+   renderer.shadowMap.autoUpdate=false
  }
  return {reset,interact,update}
 }

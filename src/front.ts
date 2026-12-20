@@ -1,3 +1,5 @@
+import {fireline} from './flames'
+import {film} from './lens'
 import {automaton} from './automaton'
 import {rampart} from './rampart'
 import {battery,effects,mounted} from './siege'
@@ -34,7 +36,7 @@ export function battlefield(renderer:T.WebGLRenderer){
  rampart(scene)
  scene.fog=new T.FogExp2(0xb6583e,.027)
  const light=new T.DirectionalLight(0xffd6ae,2.15);light.position.set(-12,11,-5)
- scene.add(light,new T.HemisphereLight(0xffefdb,0x8f6178,1.96))
+ scene.add(light,new T.HemisphereLight(0xd5d7ff,0x895872,1.88))
  const wall=new T.Group(),rubble=new T.Group()
  scene.add(wall,rubble)
  for(let i=-8;i<=8;i++){
@@ -113,17 +115,38 @@ export function battlefield(renderer:T.WebGLRenderer){
  const archer=actor('archer'),survivor=actor('weary','#116461'),an=actor('an','#9f3826',2.34),chen=actor('chen','#244357',2.48)
  const companions=[actor('prince','#d9a745'),actor('mana')]
  const enemy=actor('guard','#664039',2.03)
- for(const a of [archer,survivor,an,chen,enemy,...companions])scene.add(a.root)
+ for(const a of [archer,survivor,an,chen,enemy,...companions]){
+   a.sprite.material.color.set(0xffd6c1)
+   scene.add(a.root)
+ }
  const crossbow=new T.Group();scene.add(crossbow)
  block(crossbow,black,0,0,0,.18,.19,1.64)
  block(crossbow,brass,0,.04,-.5,1.45,.11,.13)
  block(crossbow,steel,0,.18,0,.27,.33,.48)
+ // Gold-edged chevrons point down the threatened road, including in monochrome.
+ const signal=document.createElement('canvas')
+ signal.width=128;signal.height=384
+ const pen=signal.getContext('2d')!
+ const fade=pen.createLinearGradient(0,0,128,0)
+ for(const [p,a] of [[0,1],[.04,.67],[.3,.29],[.5,.17],[.7,.29],[.96,.67],[1,1]]){
+   fade.addColorStop(p,'rgba(248,55,19,'+a+')')
+ }
+ pen.fillStyle=fade;pen.fillRect(0,0,128,384)
+ pen.fillStyle='#ffc170'
+ for(const u of [1,125])pen.fillRect(u,0,2,384)
+ pen.strokeStyle='#ffcc6b';pen.lineWidth=4
+ for(let y=30;y<375;y+=69){
+   pen.beginPath();pen.moveTo(43,y);pen.lineTo(64,y+12);pen.lineTo(85,y);pen.stroke()
+ }
+ const warning=new T.CanvasTexture(signal)
+ warning.colorSpace=T.SRGBColorSpace
  const danger=[0,1,2].map(i=>{
-   const m=new T.Mesh(new T.PlaneGeometry(3.9,12),new T.MeshBasicMaterial({color:0xf84118,transparent:true,opacity:.34,depthWrite:false}))
+   const m=new T.Mesh(new T.PlaneGeometry(3.9,12),new T.MeshBasicMaterial({map:warning,transparent:true,opacity:.65,depthWrite:false,fog:false}))
    m.position.set(road(i),.09,-4);m.rotation.x=-Math.PI/2;scene.add(m);return m
  })
+ const flames=fireline(scene)
  const sparks=Array.from({length:68},(_,i)=>{
-   const m=new T.Mesh(ball,new T.MeshBasicMaterial({color:i%2?0xff942a:0xffdf66,transparent:true}))
+   const m=new T.Mesh(ball,new T.MeshBasicMaterial({color:i%2?0xff942a:0xffdf66,transparent:true,depthWrite:false}))
    scene.add(m);return m
  })
  const smoke=Array.from({length:33},()=>{const a=new T.Mesh(ball,new T.MeshBasicMaterial({color:0x432933,transparent:true,depthWrite:false}));scene.add(a);return a})
@@ -172,7 +195,7 @@ export function battlefield(renderer:T.WebGLRenderer){
    fireCannon(s===2,alert,range,v.impact)
    defenders.forEach((a,i)=>{a.root.visible=s<4&&(s!==0||v.deploy[i%3]!==undefined)
      a.root.position.z=(i>8?1.4:.34)-(v.deploy[i%3]??0)*.44})
-   danger.forEach((m,i)=>{m.visible=!dialog&&alert===i&&s>=1&&s<=5;m.material.opacity=.25+.12*Math.sin(t*9)})
+   danger.forEach((m,i)=>{m.visible=!dialog&&alert===i&&s>=1&&s<=5;m.material.opacity=.69+.19*Math.sin(t*7)})
    const swing=v.attack?v.impact:0
    const drive=Math.sin(Math.PI*swing)
    riders.forEach((r,i)=>{
@@ -207,6 +230,7 @@ export function battlefield(renderer:T.WebGLRenderer){
    boss.g.position.set(duel?side?Math.sin(Math.min(clock,3.3)*1.5)*.43:Math.sin(sweep)*3.75:0,.006,duel?side?-5+range*6.2:-3:-12)
    boss.g.rotation.y=side?0:Math.tanh(Math.cos(sweep)*4)*1.17
    boss.run(side?range*6.2:lateral,t,pace,fallen?v.down:0)
+   flames(t,v.retreat>=0?v.retreat:v.burn,ending,ending&&v.line>=4)
    sparks.forEach((m,i)=>{
      const u=(t*(.58+i%3*.1)+i*.317)%1
      const fire=(v.burn>=0||v.retreat>=0)&&i<46
@@ -218,7 +242,12 @@ export function battlefield(renderer:T.WebGLRenderer){
      }
      const spread=Math.min(1,Math.max(0,v.burn,v.retreat)*1.4)
      m.position.set(fire?(ending?3.74:0)+Math.sin(i*27)*spread*(ending?2.4:1.31):Math.cos(i*17)*8,fire?u*4.87:u*10,fire?(ending?-13:.4)+Math.cos(i*11)*1.1:-10+i%14)
-     m.scale.setScalar(fire?.64*(1-u):.066);m.scale.y*=fire?3:1.6;m.material.opacity=(1-u*.8)*(ending&&v.line>=4?.25:1)
+     if(fire){
+       m.position.x+=u*(.59+.4*Math.sin(8*u+i))
+       m.scale.setScalar(.024+.056*(1-u));m.scale.y*=2.2
+       m.rotation.z=-.38+.26*Math.sin(t*4+i)
+     }else{m.rotation.z=0;m.scale.set(.066,.106,.066)}
+     m.material.opacity=(1-u*.8)*(ending&&v.line>=4?.25:1)
    })
    smoke.forEach((a,i)=>{
      const u=(t*.085+i*.173)%1
@@ -231,7 +260,7 @@ export function battlefield(renderer:T.WebGLRenderer){
    if(duel)aim.set(side?0:boss.g.rotation.y>0?-.5:.5,side?2.73:2.34,0).applyEuler(boss.g.rotation).add(boss.g.position)
    tracer.position.copy(pin).lerp(aim,.5);tracer.scale.y=aim.distanceTo(pin)
    tracer.quaternion.setFromUnitVectors(new V(0,1,0),aim.clone().sub(pin).normalize())
-   eye.set(0,8.8,14.15);look.set(0,1.15,-2.15)
+   eye.set(0,8.8,14.15);look.set(0,.54,-1.15)
    if(dialog&&!duel){eye.set(0,base+3.45,12.1);look.set(0,base+.97,4.37)}
    if(duel){eye.set(0,3.25,side?8.8:10.2);look.set(0,1.88,-2.34)}
    if(charge){eye.set(.53,8.21,14.83);look.set(0,1.17,-2.58-drive)}
@@ -250,7 +279,10 @@ export function battlefield(renderer:T.WebGLRenderer){
    if(shake>0)camera.position.x+=Math.sin(t*107)*shake*.52
    camera.lookAt(look);camera.updateMatrixWorld()
    light.intensity=ending?1.1:2.04
-   renderer.render(scene,camera)
+   if(duel)film(renderer,scene,camera,5,15.6,10,1)
+   else if(ending&&v.line===2)film(renderer,scene,camera,14,23,7,1)
+   else if(dialog||ending||cutting)film(renderer,scene,camera,4,s===5&&!v.loss?14:9.3,6.8,1)
+   else film(renderer,scene,camera,9,26,10,1)
    const proj=aim.project(camera)
    return {x:(proj.x+1)*50,y:(1-proj.y)*50}
  }

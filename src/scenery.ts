@@ -1,3 +1,4 @@
+import {lanternLight} from './light'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 export const dark=0x492432,wood=0x914127,red=0xc3321d,gold=0xffb744,tile=0x36343e,cream=0xffe5ae
@@ -11,7 +12,21 @@ export function part(parent:T.Object3D,c:number,x:number,y:number,z:number,w:num
 }
 // Bake each rigid element into a vertex-coloured mesh to keep draw calls low.
 const paint=new T.MeshLambertMaterial({vertexColors:true})
-export function bake(group:T.Group,cast=true){
+// The gold and brass in the moving set pieces catch a narrow travelling highlight.
+// Vertex colour selects the fittings without splitting the baked mesh into more draws.
+const brocade=paint.clone()
+brocade.onBeforeCompile=shader=>{
+ shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 eyeDir=normalize(vViewPosition);
+   vec3 halfDir=normalize(eyeDir+normalize(vec3(-.68,.73,.2)));
+   float glint=pow(max(dot(normal,halfDir),0.),32.);
+   float edge=pow(1.-clamp(dot(normal,eyeDir),0.,1.),3.);
+   float metal=smoothstep(.23,.6,vColor.r)*smoothstep(.08,.29,vColor.g-vColor.b);
+   outgoingLight+=vec3(1.,.69,.23)*(metal*(.88*glint+.33*edge)+.095*edge*max(0.,normal.y+.3));
+   #include <opaque_fragment>
+ `)
+}
+export function bake(group:T.Group,cast=true,ornament=false){
  const shapes:T.BufferGeometry[]=[]
  for(const o of [...group.children]){
    if(!(o instanceof T.Mesh))continue
@@ -22,7 +37,7 @@ export function bake(group:T.Group,cast=true){
    for(let i=0;i<n;i++)o.material.color.toArray(colors,i*3)
    g.setAttribute('color',new T.BufferAttribute(colors,3));shapes.push(g);group.remove(o)
  }
- const mesh=new T.Mesh(mergeGeometries(shapes),paint)
+ const mesh=new T.Mesh(mergeGeometries(shapes),ornament?brocade:paint)
  mesh.castShadow=cast;mesh.receiveShadow=true;group.add(mesh)
  for(const s of shapes)s.dispose()
 }
@@ -44,6 +59,7 @@ export function rim(g:T.Group,c:number,x:number,y:number,z:number,r:number){
  const m=part(g,c,x,y,z,r,r,r);m.geometry=torus;return m
 }
 export function lantern(g:T.Group,x:number,y:number,z:number){
+ lanternLight(g,x,y,z)
  shaft(g,dark,x,y+.54,z,.018,.58)
  oval(g,0xea3416,x,y,z,.52,.651,.52)
  for(let i=0;i<8;i++){

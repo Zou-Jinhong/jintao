@@ -1,3 +1,4 @@
+import {shadowMap} from './light'
 import * as T from 'three'
 import {bake,part,oval,rim,cord} from './scenery'
 const black=0x190f20,lip=0xd42718,gold=0xffb328,bone=0xfff5d7,brass=0xbb641c
@@ -15,7 +16,7 @@ export function lion(index:number){
  const silk=[0xc82228,0x1d656d,0x0a6060,0xb22a32,0xc9913d][index]
  const crest=[.11,.17,.255,.094,.165][index]
  const root=new T.Group(),body=pivot(root),head=pivot(body),chin=pivot(head,0,-.39,.36)
- const shadow=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x390d1d,transparent:true,opacity:.47,depthWrite:false}))
+ const shadow=new T.Mesh(new T.PlaneGeometry(3.2,3.2),new T.MeshBasicMaterial({map:shadowMap,color:0x27091b,transparent:true,opacity:.76,depthWrite:false}))
  shadow.rotation.x=-PI/2;shadow.position.y=.13;root.add(shadow)
  // Overlapping, brocade-edged folds over the engine.
  oval(body,shade,0,1.22,-.18,1.44,1.16,2.4)
@@ -141,7 +142,7 @@ export function lion(index:number){
     cord(tab,gold,[k*.04,-.595,0],[k*.046,-.63,0],.084)
     bake(tab,false);return tab
  })
- for(const p of [body,head,chin,brows,eyes,tail])bake(p,false)
+ for(const p of [body,head,chin,brows,eyes,tail])bake(p,false,p===head||p===eyes)
  // The glints change colour with the alarm, independently of the coat.
  const glint=new T.MeshBasicMaterial({color:0xffffff})
  for(const m of spark.children as T.Mesh[]){m.material=glint;m.castShadow=false}
@@ -157,8 +158,10 @@ export function lion(index:number){
  })
  const steam=Array.from({length:3},()=>{const a=part(body,bone,0,0,0,1,1,1,true);a.castShadow=false;return a})
  return {root,dance(time:number,panic:boolean){
-    const t=panic?time*(1.22+index*.18)+index*.35:time
-    const cycle=(t+2-.055*Math.abs(index-2))%2
+    // The centre lion leads. Each pair answers a fraction of a beat later.
+    const answer=[.23,.08,0,.135,.31][index]
+    const t=panic?time*(1.22+index*.18)+index*.35:time-answer
+    const cycle=(t+2)%2
     const pulse=sin(2*PI*t),flutter=sin(4*PI*t),jump=Math.max(0,1-((cycle-1.39)/.295)**2)
     const dip=Math.max(0,1-Math.abs(cycle-.966)*4)+.65*Math.max(0,1-Math.abs(cycle-1.74)*6)
     const lift=jump*(panic?.65:.44)
@@ -166,7 +169,7 @@ export function lion(index:number){
     body.rotation.z=panic?.18*sin(8*t):.027*pulse
     shadow.scale.set(1.02-lift*.38,1.34-lift*.41,1)
     head.position.set(.092*pulse,1.89+.085*flutter+lift*.33-dip*.41,.73+dip*.22)
-    head.rotation.set(-.18+.1*pulse+dip*.32-lift*.39, .21*sin(PI*t+index*.65),.12*cos(PI*t)+(panic?.24*flutter:0))
+    head.rotation.set(-.18+.1*pulse+dip*.32-lift*.39, .29*sin(PI*t+index*.65),.14*cos(PI*t+index*.56)+(panic?.24*flutter:0))
     chin.rotation.x=.04+.34*(1+cos(4*PI*t))+.1*jump
     brows.position.y=.043*flutter+.057*jump
     eyes.scale.y=Math.min(1,.12+Math.abs(cycle-.59)*12)
@@ -180,7 +183,7 @@ export function lion(index:number){
        l.position.y=1.16+Math.max(0,stride)*.126
     })
     steam.forEach((a,i)=>{
-       const u=(t*1.34+i/3)%1
+       const u=(t*1.34+i/3+1)%1
        a.position.set(.16*sin(t*4)+u*.41,2.31+u*1.27,-1.3-u*.5);a.scale.setScalar((.26+.12*sin(u*PI))*(1-u))
     })
  }}

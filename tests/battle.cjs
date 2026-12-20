@@ -7,6 +7,7 @@ fs.mkdirSync('.work',{recursive:true})
  const b=await chromium.launch({channel:process.argv[2]||'chrome',args:['--enable-unsafe-swiftshader']})
  const p=await b.newPage({viewport:{width:1088,height:612}})
  const errors=[]
+ p.on('console',m=>{if(m.type()==='error'){console.error(m.text());errors.push(m.text())}})
  p.on('pageerror',e=>{errors.push(e.message);console.error(e)})
  const snap=n=>p.screenshot({path:'.work/'+n+'.jpg',quality:92})
  const key=k=>p.keyboard.press(k)

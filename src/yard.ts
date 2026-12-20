@@ -1,3 +1,5 @@
+import {skylight} from './light'
+import {film} from './lens'
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import ground from '../assets/sand.png'
@@ -32,13 +34,14 @@ export async function createYard(canvas:HTMLCanvasElement){
  const soil=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshLambertMaterial({map:sand}))
  soil.rotation.x=-Math.PI/2;soil.receiveShadow=true
  scene.add(soil)
+ const rays=skylight(scene,[[-3.6,3.9,3.41,8],[2,-1.7,4.9,10],[5,3.8,2.5,11]])
  const sun=new T.DirectionalLight(0xffe5bd,2.4)
  sun.castShadow=true;sun.position.set(-12,14,6)
  Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,far:46})
  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;sun.shadow.bias=-.00025
- scene.add(sun,new T.HemisphereLight(0xfff6f5,0x997b96,1.39))
+ scene.add(sun,new T.HemisphereLight(0xd2dcff,0x85698d,1.32))
  const player=actor('archer'),hero=player.root
- player.sprite.material.depthTest=false
+ player.sprite.material.depthFunc=T.AlwaysDepth
  player.sprite.material.transparent=true
  player.sprite.renderOrder=5
  scene.add(hero)
@@ -65,19 +68,19 @@ export async function createYard(canvas:HTMLCanvasElement){
  child.root.position.set(-.49,.075,3.6);child.pose(2,0)
  function homecoming(){
    if(!family.visible){
-     reset();family.visible=true
+     reset();family.visible=true;rays.visible=false
      hero.visible=true;hero.position.set(.88,.075,3.66);player.pose(1,0)
      animateBow(0,false,0);petals.visible=false
      sun.color.set(0xff9251);sun.intensity=1.36
      scene.fog=new T.FogExp2(0x964943,.047)
      camera.position.set(.55,4.32,12.6);camera.lookAt(.55,.54,4.84)
    }
-   renderer.render(scene,camera)
+   film(renderer,scene,camera,7,10.4,6,1)
    renderer.shadowMap.autoUpdate=false
  }
 
  function reset(){
-   family.visible=false;petals.visible=true;sun.color.set(0xffe5bd);sun.intensity=2.4
+   family.visible=false;petals.visible=true;rays.visible=true;sun.color.set(0xffe5bd);sun.intensity=2.4
    scene.fog=new T.FogExp2(0xffdfae,.012)
    for(const arrow of arrows)scene.remove(arrow)
    arrows.length=0;pos.set(0,.052,5.45);gait.reset();renderer.shadowMap.needsUpdate=true
@@ -93,6 +96,7 @@ export async function createYard(canvas:HTMLCanvasElement){
  }
  function render(dt:number,time:number,target:number,zoom:boolean,drawing:boolean,held:number){
     animateBow(held,drawing,time)
+    rays.visible=!zoom
     const w=Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.7,2048/canvas.clientWidth))
     if(w&&Math.abs(canvas.width-w)>1)renderer.setSize(w,Math.round(w*9/16),false)
     const t=1-Math.exp(-dt*(zoom?11:6))
@@ -109,7 +113,7 @@ export async function createYard(canvas:HTMLCanvasElement){
       tmp.scale.set(1.26,.68,1);tmp.rotation.set(i+time,2*i+time*1.8,time+i*.27)
       tmp.updateMatrix();petals.setMatrixAt(i,tmp.matrix)
     }
-    petals.instanceMatrix.needsUpdate=true;renderer.render(scene,camera)
+    petals.instanceMatrix.needsUpdate=true;film(renderer,scene,camera,zoom?0:12,zoom?6:18.9,zoom?6:7.8)
     renderer.shadowMap.autoUpdate=false
  }
  function place(a:Point,b:Point){

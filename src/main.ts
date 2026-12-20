@@ -1,4 +1,5 @@
 import './style.css'
+import {quality} from './lens'
 import {war} from './war'
 import './festival.css'
 import {binding} from './motion'
@@ -80,19 +81,25 @@ function title(){
  el('game').classList.remove('aiming')
  playing=false;closePanel();home.hidden=false;hud.hidden=true;el('pause').hidden=true
 }
+function displayOption():Action{
+ return [quality.rich?'切换轻量画面':'切换精细画面',()=>{
+   quality.toggle()
+   pause()
+ }]
+}
 function pause(){
  if(!playing)return
  if(inWar){
    battle?.cancel()
-   popup('战斗暂停','<p>用 A、D 选路，空格行动，或点击下方各路。望山对决中，鼠标或方向键瞄准，按住再松开空格或左键，Shift 屏息。</p>',['继续战斗',closePanel],['返回标题',title])
+   popup('战斗暂停','<p>用 A、D 选路，空格行动，或点击下方各路。望山对决中，鼠标或方向键瞄准，按住再松开空格或左键，Shift 屏息。</p>',['继续战斗',closePanel],displayOption(),['返回标题',title])
    return
  }
  if(inTown){
-   popup('暂停','<p>用 WASD 或方向键走动，靠近金色标记按 E。按空格、回车或点击对白继续。狮变后向下跑，跟紧伊嗣。</p>',['继续游戏',closePanel],['返回标题',title])
+   popup('暂停','<p>用 WASD 或方向键走动，靠近金色标记按 E。按空格、回车或点击对白继续。狮变后向下跑，跟紧伊嗣。</p>',['继续游戏',closePanel],displayOption(),['返回标题',title])
    return
  }
  if(phase==='draw'){phase='walk';held=0}
- popup('暂停','<p style="text-align:center">阿了家小院　·　已射 '+scores.length+' 箭　共 '+total()+' 环</p>',['继续游戏',closePanel],['操作指南',guide],['返回标题',title])
+ popup('暂停','<p style="text-align:center">阿了家小院　·　已射 '+scores.length+' 箭　共 '+total()+' 环</p>',['继续游戏',closePanel],['操作指南',guide],displayOption(),['返回标题',title])
 }
 el('pause').onclick=pause
 function start(){

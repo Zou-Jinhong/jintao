@@ -1,3 +1,4 @@
+import {skylight} from './light'
 import * as T from 'three'
 import {actor} from './actors'
 import {lion} from './lion'
@@ -10,10 +11,11 @@ export function district(sand:T.Texture){
  light.position.set(-23,32,14);light.castShadow=true
  Object.assign(light.shadow.camera,{left:-32,right:32,top:32,bottom:-32,far:89})
  light.shadow.mapSize.set(2048,2048);light.shadow.bias=-.00035;light.shadow.normalBias=.025
- scene.add(light,new T.HemisphereLight(0xffefef,0xbba0ae,1.65))
+ scene.add(light,new T.HemisphereLight(0xd8e2ff,0x987e98,1.47))
  const ground=new T.Mesh(new T.PlaneGeometry(74,78),new T.MeshLambertMaterial({map:sand}))
  ground.rotation.x=-pi/2;ground.receiveShadow=true;scene.add(ground)
  const reveal=market(scene)
+ const rays=skylight(scene,[[-3.47,19,5.43,11],[1,9,5.3,10],[-4,-2,5,11],[2.8,-13,5.65,10],[-7,-14,3.6,10]])
  const hero=actor('festival'),prince=actor('prince','#edab46',2.38)
  scene.add(hero.root,prince.root)
  const mana=actor('mana')
@@ -29,11 +31,12 @@ export function district(sand:T.Texture){
  const thread=new T.Mesh(new T.CylinderGeometry(.043,.043,1,6),new T.MeshBasicMaterial({color:0xffed94,depthTest:false,transparent:true}))
  thread.renderOrder=5
  for(const a of [hero,prince]){
-    a.sprite.material.depthTest=false;a.sprite.material.transparent=true
+    a.sprite.material.depthFunc=T.AlwaysDepth;a.sprite.material.transparent=true
     a.sprite.renderOrder=4
  }
  scene.add(thread)
  function animate(t:number,parade:number,flight:number,alarm:boolean,gate:boolean){
+   rays.visible=!alarm&&!gate
    mana.root.visible=gate
    reveal(hero.root.position.x,hero.root.position.z)
    const runningAway=alarm&&!gate&&flight<0
@@ -67,16 +70,23 @@ export function district(sand:T.Texture){
        x=Math.sin(seed+t*.48)*5.67;direction=0;frame=1+Math.floor((z+17)*3.5)%8
        if(show)x=k*(3.6+Math.abs(x))
      }
-     if(gate){z=-18.9+(i%10)*.97;x=k*(2.35+Math.abs(Math.sin(seed))*3.55);direction=3;frame=0}
-     a.root.visible=(!show||i>0&&i<=4||i>=43||runningAway&&i<14)&&(!gate||i<31)
+     if(gate){
+       // Stagger the waiting families along the carpet. Keep the meeting clear.
+       const row=Math.floor(i/6),column=Math.floor(i/2)%3
+       z=-18.7+row*1.68+Math.sin(seed)*.23
+       x=k*(2.85+column*1.31+(row%2)*.53)+.12*Math.cos(seed)
+       direction=column===0&&row<2?(k<0?7:6):3;frame=0
+     }
+     a.root.visible=(!show||i>0&&i<=4||i>=43||runningAway&&i<14)&&(!gate||i<30)
      if(!a.root.visible)return
      // Keep each pedestrian on its own clock, even when passing under the party.
      const gap=(p:T.Vector3)=>Math.hypot(p.x-x,(p.z-z)*.66)
      const separation=Math.min(gap(hero.root.position),gap(prince.root.position))
      a.sprite.material.opacity=show||gate||i===0&&!running?1:T.MathUtils.smoothstep(separation,.28,1.28)
      a.root.position.set(x,.08,z)
+     a.sprite.material.color.set(alarm?0xffdecc:0xf5f3ef)
      a.pose(direction,frame)
-     if(i===0&&!running&&!gate)a.root.position.y+=Math.abs(Math.sin(t*4))*.23
+     if(i===0&&!running&&!gate&&!runningAway)a.root.position.y+=Math.abs(Math.sin(t*4))*.23
    })
    lions.forEach((l,i)=>{
      l.root.visible=!gate

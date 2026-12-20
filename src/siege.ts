@@ -1,3 +1,4 @@
+import {shadowMap} from './light'
 import {hoof,legAngles,stride} from './charge'
 import * as T from 'three'
 import {part,oval,bake,shaft,rim,cord} from './scenery'
@@ -9,7 +10,7 @@ function pivot(parent:T.Object3D,x=0,y=0,z=0){
  const g=new T.Group();parent.add(g);g.position.set(x,y,z);return g
 }
 function shadow(g:T.Group,w:number,h:number){
- const v=new T.Mesh(new T.CircleGeometry(1,18),new T.MeshBasicMaterial({color:0x291528,transparent:true,opacity:.48,depthWrite:false}))
+ const v=new T.Mesh(new T.PlaneGeometry(3.2,3.2),new T.MeshBasicMaterial({map:shadowMap,color:0x211122,transparent:true,opacity:.82,depthWrite:false}))
  v.rotation.x=-PI/2;v.position.y=.045;v.scale.set(w,h,1);g.add(v)
 }
 export function mounted(chief=false){
@@ -153,7 +154,7 @@ export function mounted(chief=false){
  }
  const tail=pivot(core,0,1.432,-1.13)
  oval(tail,ink,0,-.43,-.26,.304,1.24,.426).rotation.x=.52
- for(const p of [core,rider,cape,tail])bake(p,false)
+ for(const p of [core,rider,cape,tail])bake(p,false,chief&&(p===core||p===rider))
  const legs=[0,1,2,3].map(i=>{
    const hip=pivot(core,i%2?.293:-.293,1.123,i>1?.724:-.78)
    oval(hip,hide,0,-.253,0,.34,.78,.437)

@@ -7,6 +7,7 @@ fs.mkdirSync('.work',{recursive:true})
  const b=await chromium.launch({channel:process.argv[2]||'chrome',args:['--enable-unsafe-swiftshader']})
  const errors=[]
  const p=await b.newPage({viewport:{width:1040,height:585}})
+ p.on('console',m=>{if(m.type()==='error'){console.error(m.text());errors.push(m.text())}})
  p.on('pageerror',e=>{console.error(e);errors.push(e)})
  p.setDefaultTimeout(18000)
  const shot=name=>p.screenshot({path:'.work/'+name+'.jpg',quality:91})

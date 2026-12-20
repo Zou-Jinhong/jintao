@@ -1,7 +1,8 @@
+import {shadowMap} from './light'
 import * as T from 'three'
 export type Role='archer'|'festival'|'prince'|'dancer'|'guard'|'local'|'mana'|'woman'|'an'|'chen'|'weary'
 const sheets=new Map<string,HTMLCanvasElement>()
-const ink='#251827',hair='#402435',skin='#ffc799',gold='#ffc45d',scarlet='#cd3421'
+const ink='#251827',hair='#402435',skin='#f8bd91',gold='#ffc45d',scarlet='#cd3421'
 // Every frame shares a single floor line. One stride has two contacts and two passing poses.
 function paint(role:Role,dye:string){
  const sheet=document.createElement('canvas')
@@ -116,6 +117,16 @@ function paint(role:Role,dye:string){
      line(gold,1,17,26,17,31,30,31,30,26)
      if(officer)line('#7d2431',4,19,25,14,31,9,36-rest)
    }
+   if(role==='dancer'){
+     // Twin ribbons follow the wrists through the spin.
+     for(const k of [-1,1]){
+       const end=24+20*k,reach=24+k*15
+       const y=19+k*stride*2
+       line('#a22443',3,24+7*k,28,reach,y+4,end,y,end+k,25+tail)
+       line('#ff9072',1,24+7*k,27,reach,y+3,end,y-1,end+k,24+tail)
+       rect(gold,end,25+tail,2,2)
+     }
+   }
    if(bow){
      const bx=draw?(back?31:38):side?32:34
      const by=draw?24:34
@@ -160,6 +171,21 @@ function paint(role:Role,dye:string){
        rect(gold,25,9,3,4);rect('#a52b2a',20,2,4,4);line(scarlet,2,20,2,16,2,12,5,10,10)
      }
      if(role==='local'&&dye!=='#3e5774'){rect(coat,16,7,16,6);line(accent,2,16,11,32,8)}
+   }
+   if(role==='local'&&pattern===0){
+     rect(ink,12,10,24,4);rect('#86402a',13,10,22,3)
+     for(let j=0;j<5;j++)rect(j%2?'#ca7437':'#ffbf68',14+j*2,10-j,20-j*4,1)
+     rect('#ffd89a',14,12,19,1)
+   }
+   if(role==='dancer'||role==='mana'){
+     line(ink,3,16,12,19,6,24,9,29,6,32,12)
+     line(gold,1,16,12,19,6,24,9,29,6,32,12)
+     rect('#14c8ac',23,9,3,3);rect('#fffde1',23,9,1,1)
+     for(const s of [-1,1]){
+       const a=24+s*9
+       line(gold,1,a,11,a+s,17+tail)
+       rect('#f36338',a+s-1,17+tail,3,3);rect('#fff4af',a+s,20+tail,1,2)
+     }
    }
    if(back){
      rect('#523041',18,14,12,4);rect('#5f3542',19,12,8,2)
@@ -245,6 +271,22 @@ function paint(role:Role,dye:string){
      }
      if(friend&&frame===11){rect(skin,28,16,4,3);rect(ink,28,18,3,1)}
    }
+   if(!back&&!lowered&&!(rest&&frame===11)&&!(friend&&frame===11)){
+     for(const x of side?[29]:diagonal?[23,29]:[20,27]){
+       rect('#fff1cc',x,17,1,1)
+       if(woman)rect('#f28b71',x-1,19,3,1)
+     }
+     if(woman)rect('#ffe5bc',side?32:diagonal?27:24,19,1,1)
+   }
+   if(bow||silk||weary){
+     line('#7e4140',1,19,13,22,12,26,12,29,11)
+     line('#bb6650',1,19,12,21,11,23,11)
+     rect('#ffe298',18,6,1,1)
+     if(back){
+       line('#8a4740',1,18,15,21,17,24,17,28,14)
+       rect('#edac5d',26,18,2,1)
+     }
+   }
    c.restore()
    line(bow?scarlet:accent,2,18,23,24,25,29,23)
    if(bow&&(side||back||diagonal)){
@@ -258,6 +300,26 @@ function paint(role:Role,dye:string){
    }
    c.restore()
  }
+ // Bake a fixed upper-left key into the finished frames, after mirroring.
+ // Keep a dark pixel outside the lit edge wherever a silhouette needs contrast.
+ const pixels=c.getImageData(0,0,sheet.width,sheet.height)
+ const rgb=pixels.data,w=sheet.width
+ for(let y=0;y<sheet.height;y++)for(let x=0;x<w;x++){
+   const i=(y*w+x)*4
+   if(!rgb[i+3])continue
+   const u=x%48,v=y%56
+   const top=v===0||!rgb[i-4*w+3],left=u===0||!rgb[i-1]
+   const rim=top||left&&v<34
+   const edge=u===47||!rgb[i+7]
+   const value=u>=30?.77:u>=26?.885:u<=20?1.03:1
+   const lit=rim?(top?.36:.19):0
+   const dark=edge&&!rim?.71:value
+   const r=rgb[i],g=rgb[i+1],b=rgb[i+2]
+   rgb[i]=r*dark+(255-r)*lit
+   rgb[i+1]=g*dark+(175-g)*lit
+   rgb[i+2]=b*(dark+.09*(1-dark))+(96-b)*lit+(dark<.9?10:0)
+ }
+ c.putImageData(pixels,0,0)
  return sheet
 }
 export function actor(role:Role,dye='#995536',height=2.26){
@@ -268,10 +330,25 @@ export function actor(role:Role,dye='#995536',height=2.26){
  map.generateMipmaps=false;map.repeat.set(1/12,1/8)
  const sprite=new T.Sprite(new T.SpriteMaterial({map,alphaTest:.5,transparent:false,fog:false}))
  sprite.scale.set(height*48/56,height,1);sprite.center.set(.5,.035)
- const shade=new T.Mesh(new T.CircleGeometry(height*.21,16),new T.MeshBasicMaterial({color:0x301e24,transparent:true,opacity:.36,depthWrite:false}))
- shade.rotation.x=-Math.PI/2;shade.scale.y=.5;shade.position.y=.015
+ const shade=new T.Mesh(new T.PlaneGeometry(height*.69,height*.38),
+    new T.MeshBasicMaterial({map:shadowMap,color:0x211022,transparent:true,opacity:.73,depthWrite:false}))
+ shade.rotation.x=-Math.PI/2;shade.position.y=.015
  const root=new T.Group();root.add(shade,sprite)
- function pose(row:number,frame:number){map.offset.set(frame/12,(7-row)/8)}
+ // The projected silhouette reads the same atlas frame as the visible character.
+ const street=!['an','chen','weary','guard'].includes(role)
+ const cast=street?new T.Mesh(new T.PlaneGeometry(1,1),
+   new T.MeshBasicMaterial({color:0x392139,map,transparent:true,depthWrite:false,alphaTest:.025,opacity:.26})):null
+ if(cast){
+   const geo=cast.geometry
+   geo.translate(0,.465,0)
+   geo.applyMatrix4(new T.Matrix4().set(height*48/56,height*.61,0,0, 0,0,1,0, 0,-height*.36,0,0, 0,0,0,1))
+   cast.position.y=.01;root.add(cast)
+ }
+ function pose(row:number,frame:number){
+   map.offset.set(frame/12,(7-row)/8)
+   shade.material.opacity=.73*sprite.material.opacity
+   if(cast)cast.material.opacity=.26*sprite.material.opacity
+ }
  pose(0,0)
  return {root,sprite,pose}
 }
