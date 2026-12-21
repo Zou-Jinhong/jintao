@@ -27,7 +27,7 @@ function defend(leave=true,gift=false,p?:Save){
  battle.start(leave,gift,p?.at,p?.battle)
 }
 function enterCity(at=1){
- closePanel()
+ stopInvite();closePanel()
  town??=festival(yard.renderer,yard.sand,defend,yard.homecoming)
  inTown=playing=true;phase='walk'
  home.hidden=hud.hidden=true;el('city').hidden=el('pause').hidden=false
@@ -80,7 +80,7 @@ function guide(){
 el('how').onclick=guide
 el('about').onclick=()=>popup('关于作品','<p>改编自杨晚晴的小说《金桃》。</p><p>丰收庆典这天，莫潘还在阿了家的小院里练弓。距离、风向、拉力……算师要写满一卷算帛的事，她只需吐半口气。</p><p>本次试玩从小院练弓延伸至市城庆典、狮变、胡城去留和算城守卫战。<br>题字字体　马善政毛笔楷书（OFL）<br>封面　AI 生成插画　　音乐　「相见」变奏</p>',['返回',closePanel])
 function title(){
- shut();el('book').hidden=true
+ stopInvite();shut();el('book').hidden=true
  inWar=false;battle?.stop()
  inTown=false;score('yard');el('city').hidden=el('pad').hidden=true
  el('game').classList.remove('aiming')
@@ -94,6 +94,10 @@ function displayOption():Action{
 }
 function pause(){
  if(!playing)return
+ if(inviting){
+   popup('收弓赴约','<p>按空格、E、回车或点击对白继续。梳妆时可拨动银梅步摇的流苏。</p>',['继续游戏',closePanel],['再练一轮',()=>start()],displayOption(),['返回标题',title])
+   return
+ }
  if(inWar){
    battle?.cancel()
    popup('战斗暂停','<p>用 A、D 选路，空格行动，或点击下方各路。望山对决中，鼠标或方向键瞄准，按住再松开空格或左键，Shift 屏息。</p>',['继续战斗',closePanel],displayOption(),['返回标题',title])
@@ -108,7 +112,7 @@ function pause(){
 }
 el('pause').onclick=pause
 function start(saved:number[]=[]){
- path.scores=saved.slice();checkpoint(0)
+ stopInvite();path.scores=saved.slice();checkpoint(0)
  inTown=false;score('yard');el('city').hidden=true
  joyX=joyY=0
  yard.reset();shot=Math.min(saved.length,5);scores=saved.slice();phase='walk';since=held=0;breath=4
@@ -129,7 +133,7 @@ async function launch(at:number,p?:Save){
    else if(at>0)enterCity(at)
    else{
      start(path.scores)
-     if(scores.length===6){phase='land';yard.render(.01,time,lanes[shot],true,false,0);results()}
+     if(scores.length===6){phase='land';yard.render(.01,time,lanes[shot],true,false,0);if(p?.invite!==undefined)ending(p.invite);else results()}
    }
  }catch(e){
    console.error(e)
@@ -157,7 +161,7 @@ function openBook(){
 el('book').onclick=el('continue').onclick=openBook
 let desk:ReturnType<typeof workshop>|undefined
 function openShop(){
- if(inTown||inWar||!playing||phase!=='walk'&&scores.length!==6)return
+ if(inviting||inTown||inWar||!playing||phase!=='walk'&&scores.length!==6)return
  keys.clear();joyX=joyY=0;closePanel()
  hud.hidden=el('pad').hidden=el('pause').hidden=el('book').hidden=true
  el('shop').hidden=false
@@ -176,16 +180,22 @@ function stats(){
  el('arrows').textContent='第 '+Math.min(6,scores.length+1)+' / 6 箭'
  el('score').textContent=total()+' 环'
 }
-function ending(){
- remember('欢儿','……桃儿姐姐！桃儿姐姐！')
- remember('伊嗣','去带你看狮子舞呀。')
- popup('岁丰时泰','<p>“……桃儿姐姐！桃儿姐姐！”</p><p>莫潘放下长弰弓。翟嫂把她的头发盘成随云髻，插上银梅花步摇。楼下有位“大人物”在等她。</p><p>是伊嗣。他正对欢儿做鬼脸。</p><p>“你怎么来了？”<br>“去带你看狮子舞呀。”</p>',['去市城',()=>enterCity()],['再练一轮',()=>start()],['返回标题',title])
+let showInvite:ReturnType<typeof yard.invite>|undefined
+let inviting=false
+function stopInvite(){
+ if(inviting)showInvite!.stop()
+ inviting=false
+}
+function ending(line=0){
+ closePanel();hud.hidden=el('pad').hidden=true
+ showInvite??=yard.invite(()=>enterCity())
+ inviting=true;showInvite.start(line)
 }
 function results(){
  const s=total()
  let best=s
  try{best=Math.max(Number(localStorage.getItem('jintao.best'))||0,s);localStorage.setItem('jintao.best',String(best))}catch{}
- popup('六箭 · '+s+' 环','<strong>本机最佳　'+best+' 环　／　满分 30 环</strong><div class="record">'+scores.map(n=>'<span>'+(n?n+' 环':'脱靶')+'</span>').join('')+'</div><p>'+(s>=25?'“好！”翟嫂和欢儿在身后叫好。莫潘回头，微微一笑。':s>=15?'再熟悉些，或许我就不用一遍遍地算了。':'风推着箭走。下次要把弓抬高一点，往风来的方向再偏几分。')+'</p>',['收弓赴约',ending],['入算房',openShop],['再练一轮',()=>start()])
+ popup('六箭 · '+s+' 环','<strong>本机最佳　'+best+' 环　／　满分 30 环</strong><div class="record">'+scores.map(n=>'<span>'+(n?n+' 环':'脱靶')+'</span>').join('')+'</div><p>'+(s>=25?'“好！”翟嫂和欢儿在身后叫好。莫潘回头，微微一笑。':s>=15?'再熟悉些，或许我就不用一遍遍地算了。':'风推着箭走。下次要把弓抬高一点，往风来的方向再偏几分。')+'</p>',['收弓赴约',()=>ending()],['入算房',openShop],['再练一轮',()=>start()])
 }
 function flash(text:string,sec=1){el('flash').textContent=text;flashTime=time+sec}
 const origin=()=>({x:yard.pos.x,y:1.46,z:yard.pos.z})
@@ -245,6 +255,16 @@ window.addEventListener('keydown',e=>{
  if(!dialog.hidden)return
  if(!playing){if(e.key==='Enter'&&document.activeElement===document.body)el('play').click();return}
  const k=binding(e.code,e.key)
+ if(inviting){
+   if(['e',' ','Enter'].includes(k)){
+     e.preventDefault()
+     if(!e.repeat){
+       if(k==='Enter'&&document.activeElement instanceof HTMLButtonElement)document.activeElement.click()
+       else showInvite!.advance()
+     }
+   }
+   return
+ }
  if(['w','a','s','d','e','r',' ','Enter'].includes(k)||k.startsWith('Arrow'))e.preventDefault()
  keys.add(k)
  if(e.repeat)return
@@ -273,7 +293,7 @@ window.addEventListener('keyup',e=>{
 window.onblur=()=>{keys.clear();if(playing&&dialog.hidden&&!shopOpen()&&!bookOpen())pause()}
 canvas.oncontextmenu=e=>e.preventDefault()
 function down(e:PointerEvent){
- if(inTown||inWar||shopOpen()||bookOpen())return
+ if(inviting||inTown||inWar||shopOpen()||bookOpen())return
  if(e.button!==0&&e.button!==2)return
  if(e.pointerType!=='mouse')e.preventDefault()
  if(phase==='draw'){if(e.button===0)loose();return}
@@ -325,6 +345,7 @@ function locate(id:string,p:number[]){
 const axis=(positive:string,negative:string)=>Number(keys.has(positive))-Number(keys.has(negative))
 function update(dt:number){
  time+=dt;since+=dt
+ if(inviting){showInvite!.render(dt,time);return}
  if(time>=flashTime)el('flash').textContent=''
  if(phase==='walk'||phase==='draw')wind=shot===0?0:2.98*Math.sin(time*.68+shot*1.47)
  const ax=axis('ArrowRight','ArrowLeft')+axis('d','a')+joyX

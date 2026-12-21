@@ -13,10 +13,10 @@ export function journal(restore:(point:Point)=>void,close:()=>void){
    if(index===0){
      const latest=book.pages[book.latest]
      if(latest){
-       const go=add('button','继续　·　'+chapters[latest.at])
+       const go=add('button','继续　·　'+(latest.invite!==undefined?'收弓赴约':chapters[latest.at]))
        go.className='resume';go.onclick=()=>restore(latest)
      }
-     add('p',memoryOnly?'浏览器未允许保存，行记仅在本页保留。':'每节保留最近一次抵达时的选择。小院每箭存一次，其余从当节开头继续。')
+     add('p',memoryOnly?'浏览器未允许保存，行记仅在本页保留。':'每节保留最近一次抵达时的选择。小院每箭存一次，赴约时每句存一次，其余从当节开头继续。')
      chapters.forEach((name,i)=>{
        const row=add('button','') as HTMLButtonElement
        const p=book.pages[i]

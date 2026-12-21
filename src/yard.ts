@@ -1,3 +1,4 @@
+import {invitation} from './invitation'
 import {garden} from './props'
 import {skylight} from './light'
 import {film} from './lens'
@@ -112,6 +113,21 @@ export async function createYard(canvas:HTMLCanvasElement){
    const v=temp.set(x,y,z).project(camera)
    return [(v.x+1)*50,(1-v.y)*50]
  }
+ function invite(city:()=>void){
+   const play=invitation(renderer,scene,camera,city)
+   return {
+     start(i=0){
+       reset();hero.visible=false;animateBow(0,false,0)
+       play.start(i)
+     },
+     advance:play.advance,
+     render(dt:number,t:number){
+       breeze(t);blossom(t)
+       play.render(dt);renderer.shadowMap.autoUpdate=false
+     },
+     stop(){play.stop();hero.visible=true}
+   }
+ }
  function render(dt:number,time:number,target:number,zoom:boolean,drawing:boolean,held:number){
     breeze(time)
     animateBow(held,drawing,time)
@@ -127,13 +143,17 @@ export async function createYard(canvas:HTMLCanvasElement){
     camera.position.lerp(eye,t);focus.lerp(temp,t);camera.lookAt(focus)
     camera.updateMatrixWorld()
     if(hero.visible)player.pose(drawing?7:gait.face,drawing?0:gait.frame,{t:time,cycle:gait.cycle,age:held,action:drawing?'draw':'idle',amount:Math.min(1,held/.29)})
+    blossom(time)
+    film(renderer,scene,camera,zoom?0:12,zoom?6:18.9,zoom?6:7.8)
+    renderer.shadowMap.autoUpdate=false
+ }
+ function blossom(time:number){
     for(let i=0;i<petals.count;i++){
       tmp.position.set((i*23.49+time*.71)%20-10,7-(time*.51+i*.67)%7,(i*37.24+time*.3)%15-8)
       tmp.scale.set(1.26,.68,1);tmp.rotation.set(i+time,2*i+time*1.8,time+i*.27)
       tmp.updateMatrix();petals.setMatrixAt(i,tmp.matrix)
     }
-    petals.instanceMatrix.needsUpdate=true;film(renderer,scene,camera,zoom?0:12,zoom?6:18.9,zoom?6:7.8)
-    renderer.shadowMap.autoUpdate=false
+    petals.instanceMatrix.needsUpdate=true
  }
  function place(a:Point,b:Point){
    const arrow=arrows[arrows.length-1]
@@ -142,5 +162,5 @@ export async function createYard(canvas:HTMLCanvasElement){
  }
  reset()
  function removeMiss(){const a=arrows.pop();if(a)scene.remove(a)}
- return {pos,move,render,reset,shoot,place,project,removeMiss,renderer,sand,homecoming}
+ return {pos,move,render,reset,shoot,place,project,removeMiss,renderer,sand,homecoming,invite}
 }

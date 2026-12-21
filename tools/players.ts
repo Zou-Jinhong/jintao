@@ -1,11 +1,11 @@
 import {costume} from '../src/costume'
 import type {Part,Action} from '../src/loom'
 const roles:[Part,string,string[]][]=[
- ['festival','莫潘·盛装',['give','lower','tug']],['archer','莫潘·弓手',['draw','heart','kneel']],['weary','莫潘·战后',['sit','mourn','look']],
- ['prince','伊嗣',['take','shy','reach']],['an','安铁牛',['prayer','lift','cover','shy','lie']],['chen','陈持弓',['kneel','reach']],
- ['mother','翟嫂',['heart']],['child','欢儿',['reach']],['mana','玛纳',['heart']],['dancer','柘枝舞者',['dance']],['drummer','鼓手',['beat']],['guard','守军',['point']],['woman','女客',['lower']],['local','行商',['heart']]
+ ['festival','莫潘·盛装',['give','lower','tug','adjust']],['archer','莫潘·弓手',['draw','unstring','heart','kneel']],['weary','莫潘·战后',['sit','mourn','look']],
+ ['prince','伊嗣',['take','shy','reach','tease']],['an','安铁牛',['prayer','lift','cover','shy','lie']],['chen','陈持弓',['kneel','reach']],
+ ['mother','翟嫂',['heart','lead']],['child','欢儿',['reach','laugh']],['mana','玛纳',['heart']],['dancer','柘枝舞者',['dance']],['drummer','鼓手',['beat']],['guard','守军',['point']],['woman','女客',['lower']],['local','行商',['heart']]
 ]
-const label:Record<string,string>={idle:'伫立',walk:'行走',run:'奔跑',lower:'低头',draw:'开弓',heart:'按胸',kneel:'俯身',give:'赠刀',tug:'牵袖',sit:'垂首',mourn:'诀别',look:'抬眼',take:'接刀',shy:'腼腆',reach:'伸手',prayer:'祈愿',lift:'持弩',cover:'扑救',lie:'负伤',dance:'柘枝舞',beat:'击鼓',point:'示意'}
+const label:Record<string,string>={idle:'伫立',walk:'行走',run:'奔跑',lower:'低头',draw:'开弓',heart:'按胸',kneel:'俯身',give:'赠刀',tug:'牵袖',sit:'垂首',mourn:'诀别',look:'抬眼',take:'接刀',shy:'腼腆',reach:'伸手',prayer:'祈愿',lift:'持弩',cover:'扑救',lie:'负伤',dance:'柘枝舞',beat:'击鼓',point:'示意',adjust:'拨流苏',unstring:'收弓',tease:'扮鬼脸',lead:'牵手',laugh:'欢笑'}
 const labels=['正面','右前','右侧','右后','背面','左后','左侧','左前']
 const rows=[0,5,2,7,3,6,1,4]
 const by=(id:string)=>document.getElementById(id)!

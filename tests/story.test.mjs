@@ -52,3 +52,14 @@ test('Bookmarks survive replacement of an automatic chapter save',()=>{
  pin(0)
  assert.equal(book.pins[0].path.west,false)
 })
+test('The invitation needs six arrows and saves its exact cue in a bookmark',()=>{
+ loadPath()
+ assert.equal(valid({at:0,path,invite:1}),false)
+ path.scores=[2,4,2,3,0,4]
+ assert.equal(valid({at:0,path,invite:16}),false)
+ assert.equal(valid({at:1,path,invite:7}),false)
+ checkpoint(0,undefined,7)
+ pin(2);checkpoint(0,undefined,8)
+ assert.equal(book.pins[2].invite,7)
+ assert.equal(book.pages[0].invite,8)
+})

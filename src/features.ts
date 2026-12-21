@@ -1,7 +1,7 @@
 import {type Loom,type Part,ink,black,hair,bark,copper,gold,lemon,ivory,jade,pearl,rouge,red,cheek,skin,fair,blush,flower} from './loom'
 
 export function features(l:Loom,role:Part,row:number,x:number,y:number,t:number,shut:boolean,speech:number,
-                         sorrow:boolean,lower:number,wind:number,shy:boolean,variant=0){
+                         sorrow:boolean,lower:number,wind:number,shy:boolean,variant=0,playful=false){
  const {oval,box,stroke,shape}=l
  const prince=role==='prince',an=role==='an',chen=role==='chen',child=role==='child'
  const mo=role==='festival'||role==='weary'||role==='archer',dance=role==='dancer'
@@ -52,7 +52,9 @@ export function features(l:Loom,role:Part,row:number,x:number,y:number,t:number,
      const far=angle&&s>0
      const width=far?2:3
      stroke(shine,woman?1:2,ex-s*width,ey-4-(sorrow?2:0),ex+s,ey-5,ex+s*width,ey-4)
-     if(shut){
+     if(playful&&child){
+       stroke(ink,2,ex-width,ey+1,ex,ey-1,ex+width,ey+1)
+     }else if(shut){
        stroke(ink,2,ex-width,ey,ex-1,ey+1,ex+width,ey)
        box(cheek,ex-2,ey+2,4)
      }else{
@@ -81,6 +83,12 @@ export function features(l:Loom,role:Part,row:number,x:number,y:number,t:number,
    box(0x873835,lip-2,d+9,4,1+speech)
    if(speech>0)box(0xf58068,lip-1,d+9+speech,2)
    if(woman)box(0xdf7357,lip-1,d+10+speech,2)
+   if(playful){
+     stroke(ink,2,lip-5,d+7,lip-3,d+9,lip+3,d+9,lip+5,d+7)
+     box(rouge,lip-3,d+9,7,3)
+     box(child?ivory:0xfa7769,lip-2,d+9,5,child?1:4)
+     if(prince)box(blush,lip,d+10,1,2)
+   }
    if(chen){
      stroke(0x8f4d3e,2,lip-1,d+7,lip-5,d+8)
      stroke(0x9f5243,1,f-10,d+2,f-7,d+6)
@@ -125,7 +133,17 @@ export function features(l:Loom,role:Part,row:number,x:number,y:number,t:number,
    }
    stroke(copper,2,x-20,y-10,x-5,y-13,x+12,y-(dance?6:19))
    box(lemon,x+10,y-(dance?7:20),4,2)
-   if(!common){
+   if(role==='festival'){
+     stroke(0xfff4df,2,pin-7,y-10,x+13,y-19)
+     for(let i=0;i<3;i++){
+       const a=pin-9+i*4,h=y+10-(i-1)**2*5
+       const b=a+shift+Math.round(Math.sin(5*t+i))
+       stroke(0xbab6cc,1,a,y-10,b,h)
+       for(let j=1;j<=3;j++)box(ivory,a+(b-a)*j/4,y-9+(h-y+9)*j/4,2,2)
+       oval(0x614157,b,h,2,3);oval(i===1?jade:0xe4d1cf,b,h,1,2);box(ivory,b-1,h-1,2)
+     }
+     stroke(jade,3,pin-5,y-12,pin-9,y-17,pin-5,y-16)
+   }else if(!common){
      stroke(gold,1,pin-5,y-6,pin-7+shift,y+6,pin-6+shift,y+12)
      stroke(copper,1,pin-2,y-5,pin-3+shift,y+6)
      for(let j=0;j<4;j++)box(ivory,pin-6+Math.floor(j*shift/4),y-4+4*j,2,2)

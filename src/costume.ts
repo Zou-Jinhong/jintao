@@ -76,7 +76,7 @@ export function costume(role:Part,dye=''){
    const bowing=(action==='mourn'||action==='sit'||action==='lower'||action==='prayer'||action==='shy')?amount:0
    const help=action==='cover'?amount:0
    const lean=round(3*bowing+9*help+(running?6:walking?2:0)*facing+4*kneel)
-   const rise=walking?-round(Math.abs(cos(step))*(running?5:3)):dancing?-round(3*Math.abs(sin(t*5))):round(breath*.81)
+   const rise=action==='laugh'?-round(4*Math.abs(sin(t*9))):walking?-round(Math.abs(cos(step))*(running?5:3)):dancing?-round(3*Math.abs(sin(t*5))):round(breath*.81)
    const hip=round(70+rise+kneel*26+help*6)
    const shoulder=hip-22+round(2*bowing+3*help)
    const headX=lean+round(3*bowing+help*4)
@@ -188,6 +188,13 @@ export function costume(role:Part,dye=''){
        const h=shoulder+(action==='point'?-6:action==='cover'?0:contact?(action==='take'?8:9):11)
        if(k===1||action!=='point')aim(lean+12+k*2,h+3+k*2,lean+(k===1?contact?28:32:19),h+(k===1?0:4))
      }
+     if(action==='lead'&&k===1)aim(lean+17,shoulder+16,lean+24,shoulder+28,1)
+     if(action==='unstring'&&k===1)aim(lean+13,shoulder+11,lean+20,shoulder+20,1)
+     if(action==='tease'){
+       aim(k*29,shoulder+3,k*22,headY+3+3*sin(t*12+k),amount)
+       for(let j=0;j<3;j++)stroke(fair,2,wx,wy,wx+k*(3+j*3),wy-8+j*3)
+     }
+     if(action==='adjust'&&k===-1)aim(-27,shoulder+6,headX-23,headY+9)
      if(action==='prayer')aim(lean+10+k*4,shoulder+12,lean+21+k*2,shoulder-1)
 
      if(action==='heart'&&k===1)aim(lean-4,shoulder+13,lean+11,shoulder+3)
@@ -274,10 +281,21 @@ export function costume(role:Part,dye=''){
        stroke(copper,3,a*.76-1,shoulder,-5,hip)
        box(gold,a*.76-5,shoulder,10,3)
      }
-     const draw=action==='draw',bx=draw?30:side?7-stride*11:17-stride*6,by=draw?shoulder-2:shoulder+20
+     const rest=action==='unstring'?amount:0
+     const draw=action==='draw',bx=rest?20:draw?30:side?7-stride*11:17-stride*6,by=draw?shoulder-2:shoulder+20
      const arc=[bx-6,by-29,bx-7,by-24,bx+1,by-13,bx+3,by,bx,by+14,bx-7,by+24,bx-6,by+29]
+     const turn=(v:number[])=>{
+       if(!rest)return v
+       const u=cos(rest*1.08),s=sin(rest*1.08)
+       for(let i=0;i<v.length;i+=2){
+         const x=v[i]-bx,y=v[i+1]-by
+         v[i]=bx+x*u-y*s;v[i+1]=by+x*s+y*u
+       }
+       return v
+     }
+     turn(arc)
      stroke(ink,5,...arc);stroke(copper,3,...arc);stroke(lemon,1,...arc)
-     stroke(ivory,1,bx-6,by-28,draw?bx-29*amount:bx-9,by,bx-6,by+28)
+     stroke(ivory,1,...turn([bx-6,by-28,draw?bx-29*amount:bx-9,by,bx-6,by+28]))
      if(draw)stroke(lemon,2,bx-29*amount,by,bx+10,by)
    }
    if(an&&(action==='lift'||back&&action==='idle')){
@@ -291,7 +309,7 @@ export function costume(role:Part,dye=''){
      stroke(ivory,1,u+4,h-16,u-4,h+3,u+25,h+2)
    }
    hand(1)
-   features(l,role,row,headX,headY,t,shut||bowing>.85&&action!=='shy',speech,sorrow,bowing,wind,action==='shy',variant)
+   features(l,role,row,headX,headY,t,shut||bowing>.85&&action!=='shy',speech,sorrow,bowing,wind,action==='shy',variant,action==='laugh'||action==='tease'&&amount>.52)
    l.finish();map.needsUpdate=true
  }
  return {map,pose,carry(value:boolean){armed=value}}

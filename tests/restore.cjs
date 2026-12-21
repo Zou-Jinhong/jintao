@@ -23,6 +23,7 @@ const assert=require('node:assert/strict')
    await p.click('#continue');await p.click('.resume');await p.waitForSelector('h3:text("30 环")')
    await p.click('#dialog button:text("入算房")')
    await p.click('#out');await p.click('#dialog button:text("收弓赴约")')
+   await p.waitForSelector('#invite:visible');await p.keyboard.press('Escape')
    await p.click('#dialog button:text("返回标题")')
    await p.click('#continue')
    for(let i=1;i<15;i++){

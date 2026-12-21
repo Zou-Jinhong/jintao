@@ -2,7 +2,7 @@ export const chapters=['小院练弓','胡城外','酒肆听鼓','武具摊','�
 export const wall=7
 export type BattleSave={hp:number,shield:number,draft:number[],wire:number}
 export const fresh=()=>({trained:false,west:false,east:false,gift:false,leave:true,scores:[] as number[]})
-export type Point={at:number,path:ReturnType<typeof fresh>,battle?:BattleSave}
+export type Point={at:number,path:ReturnType<typeof fresh>,battle?:BattleSave,invite?:number}
 type Entry=[string,string]
 type Book={latest:number,pages:Record<number,Point>,pins:Record<number,Point>,log:Entry[]}
 const key='jintao.story.9'
@@ -12,6 +12,7 @@ export function valid(p:Point){
  const {trained,west,east,gift,leave,scores}=p.path
  if(![trained,west,east,gift,leave].every(x=>typeof x==='boolean')||
     !Array.isArray(scores)||scores.length>6||!scores.every(x=>int(x,5)))return false
+ if(p.invite!==undefined&&(p.at!==0||scores.length!==6||!int(p.invite,15)))return false
  const b=p.battle
  if(p.at<wall)return !b
  return !!b&&int(b.hp,6)&&b.hp>0&&int(b.shield,3)&&int(b.wire,7)&&
@@ -34,8 +35,8 @@ function write(){
 }
 export const path=fresh()
 export function loadPath(p?:Point){Object.assign(path,p?structuredClone(p.path):fresh())}
-export function checkpoint(at:number,battle?:BattleSave){
- const point=structuredClone({at,path,battle})
+export function checkpoint(at:number,battle?:BattleSave,invite?:number){
+ const point=structuredClone({at,path,battle,invite})
  if(!valid(point))throw Error('Invalid chapter '+at)
  book.pages[at]=point;book.latest=at
  write()
@@ -56,6 +57,7 @@ export function summary(p:Point){
  const f=p.path
  return [
  f.scores.length?'小院 '+f.scores.length+' 箭 '+f.scores.reduce((a,b)=>a+b,0)+' 环':'',
+ p.invite!==undefined?'赴约 · '+(p.invite+1)+'/16':'',
  f.trained?'直觉计算':'',f.west?'粮车':'',f.east?'警布':'',
  p.at>=4?(f.gift?'赠匕首':'收回匕首'):'',
  p.battle?(f.leave?'独行':'护送')+' · 守备 '+p.battle.hp+' · 援护 '+p.battle.shield:''
