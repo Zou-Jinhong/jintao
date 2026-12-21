@@ -66,7 +66,11 @@ export async function createYard(canvas:HTMLCanvasElement){
  yi.root.position.set(2.72,.075,3.5);yi.pose(1,0)
  mother.root.position.set(-1.44,.075,3.15);mother.pose(2,0)
  child.root.position.set(-.49,.075,3.6);child.pose(2,0)
- function homecoming(){
+ function homecoming(gift=false,t=0){
+   yi.carry(gift)
+   yi.pose(1,(t+1.12)%4.2<.16?9:0)
+   mother.pose(2,t%3.75<.16?9:0)
+   child.pose(2,(t+2.5)%3.4<.16?9:0)
    if(!family.visible){
      reset();family.visible=true;rays.visible=false
      hero.visible=true;hero.position.set(.88,.075,3.66);player.pose(1,0)

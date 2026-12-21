@@ -4,7 +4,7 @@
 
 双击项目根目录的 **金桃·凉州之战.html**，用支持 WebGL 2 的 Chrome 或 Edge 打开。文件内置模型、贴图、音乐逻辑和字体，可单独复制、离线运行。根目录的英文 index.html 是开发入口。
 
-单独打开 **金桃·造型鉴赏.html** 可近看九组游戏模型。左右方向键切换，拖动旋转，滚轮或双指缩放。可暂停舞狮、骑士和傀儡动作。模型来自游戏源码，查看页使用独立的展示灯光与转台。两辆货车为静态模型。
+单独打开 **金桃·造型鉴赏.html** 可近看十组游戏模型。左右方向键切换，拖动旋转，滚轮或双指缩放。可暂停舞狮、骑士和傀儡动作。模型来自游戏源码，查看页使用独立的展示灯光与转台。两辆货车与青鞘匕首为静态模型。
 
 本版从序章「岁丰时泰」的阿了家小院延伸到市城、胡城与算城。莫潘从射位开始。六箭依次射向中、左、右、中、右、左三面靶。金点表示当前拉力和横风下的预计落点，白圈表示瞄准方向。前两箭熟悉拉力，后四箭需要主动微调。每箭最高五环。结算后选「收弓赴约」和「去市城」，也可以在标题直接选「市城赴约」。最佳成绩只尝试保存在当前浏览器，浏览器限制本地存储时仍可游玩。
 
@@ -17,6 +17,8 @@
 | Shift | 屏息，最长四秒。放下弓恢复 |
 | R、Esc | 重新训练、暂停。在暂停菜单里可切换精细画面与轻量画面 |
 | 触屏横向 | 左下摇杆行走，按住右下拉弓键拖动，松开撒放。以桌面浏览器为主要测试平台 |
+
+v0.8 在武具摊增加大马士革匕首特写。赠刀后，伊嗣腰间会出现与莫潘相同的青鞘匕首。巡游先展示五方狮阵，再移近黄狮。若系统偏好减少动态效果，巡游会保持全景。开启声音可以听到鼓点由伴舞转为警报。
 
 v0.7 默认开启景深、辉光和阴影调色。市城对话、五狮巡游、守城和对决分别设置清晰范围。轻量模式跳过全屏后期处理，仍保留人物动作、投影、灯笼和战斗预警。若浏览器允许本地存储，会在同一路径下记住选择。
 
@@ -65,10 +67,12 @@ node tests/battle.cjs chrome --retry
 - src/yard.ts 加载场景、角色和三维箭矢，src/bow.ts 构造近景弓。src/music.ts 管理合成器。
 - src/physics.ts 使用独立的简化弹道和静态碰撞，未启用通用物理引擎。箭质量 0.035 kg，初速分 25、30、35 m/s，风速 ±3 m/s。为短靶道的操作手感放大横风效应。每秒积分 240 步，按靶面交点算环。此模型只用于游戏。
 
-## v0.6 源码导览
+## v0.8 源码导览
+
+- src/bazaar.ts 制作市城彩绸、花盆、啄米的麻雀和巡游纸花。src/dagger.ts 提供武具摊近景与鉴赏页共用的匕首模型，刀身水波纹在浏览器内生成。
 
 - src/archeryArt.ts 生成布面箭靶纹样，src/craft.ts 构造城门、粮车、陶罐、路面、拒马和旌旗。src/scenery.ts 提供灯笼、绳索、圆环与锥台等共用几何体。
-- src/lion.ts 控制五方狮子造型和动作。src/market.ts、src/district.ts、src/festival.ts 分别构造商铺、调度巡游和处理交互。tests/city.cjs 的 Edge 路线也检查两段可选对白。
+- src/lion.ts 控制五方狮子造型和动作。src/market.ts、src/district.ts、src/festival.ts 分别构造商铺、调度巡游和处理交互。tests/city.cjs 中 Chrome 验证赠刀、佩刀与黄狮特写。Edge 验证放回匕首、两段支巷对白和减少动态效果时的全景。
 - src/actors.ts 绘制人物，src/motion.ts 按实际位移选朝向和步态，src/companion.ts 管理街道碰撞和同伴跟随。tests/market.test.mjs 覆盖两侧绕行、贴墙和障碍。
 - src/war.ts 管理算城各阶段和重试。src/front.ts 串联场景、动作与镜头。src/rampart.ts 构造街屋、城门、铺装和晚霞。src/siege.ts 管理骑兵、炮车、坍塌、狼纛与火光。src/charge.ts 根据路程求马蹄位置和腿部角度，tests/charge.test.mjs 检查站立、支撑期与离地高度。
 - src/automaton.ts 构造瓷甲、动力机构、陌刀与独立关节。src/scenery.ts 合并静态几何体以减少绘制次数。
@@ -78,7 +82,7 @@ node tests/battle.cjs chrome --retry
 | 源文件 | 工具 | 运行资源 |
 | --- | --- | --- |
 | art/Courtyard-v6.blend | Blender，小院建筑、训练器材、树冠和地被 | assets/yard-v6.gz |
-| art/Figures-v6.blend | Blender，九组分件静态造型共 120 个网格对象 | 从网页模型单向导出。游戏动画与装配由 TypeScript 驱动 |
+| art/Figures-v8.blend | Blender，十组分件静态造型共 115 个网格对象 | 从网页模型单向导出。游戏动画与装配由 TypeScript 驱动 |
 | art/Courtyard.blend | 旧版小院，保留以方便对照 | assets/yard.gz，旧版 |
 | art/Loess.kra | Krita 分层沙土地面 | assets/sand.png |
 | art/Mopan.aseprite | LibreSprite，48 × 48，四行分别朝下、左、右、上，每行六格 | assets/mopan.png（v0.1 备份，v0.2 使用 src/actors.ts 绘制的新动作） |
@@ -93,6 +97,6 @@ node -e "const fs=require('fs');fs.writeFileSync('assets/yard-v6.gz',require('zl
 npm.cmd run build
 ```
 
-修改三维角色或车模型源码后运行 `node tools/gallery.mjs`，会生成离线鉴赏页，用 Chrome 逐一检查并导出 .work/Figures.glb。再运行 `& $blender -b -t 4 --python-exit-code 1 -P tools/figures.py` 会重新生成 art/Figures-v6.blend。若在 Blender 中继续修改造型合集，请另存文件以保留手工调整。主角和市民仍为八向像素角色。
+修改三维角色或车模型源码后运行 `node tools/gallery.mjs`，会生成离线鉴赏页，用 Chrome 逐一检查并导出 .work/Figures-v8.glb。再运行 `& $blender -b -t 4 --python-exit-code 1 -P tools/figures.py` 会重新生成 art/Figures-v8.blend。若在 Blender 中继续修改造型合集，请另存文件以保留手工调整。主角和市民仍为八向像素角色。
 
 项目使用 GitHub Desktop 自带 Git。本地 main 分支保留源文件和运行素材，构建结果、依赖、缓存、参考稿和临时截图不入库。Three.js 与马善政字体的许可证保存在 art/ 并随单文件打包。

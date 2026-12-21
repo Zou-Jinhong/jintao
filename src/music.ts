@@ -40,3 +40,21 @@ export function sound(on:boolean){
  }
  audio.resume()
 }
+
+// Both the performers' arms and the score follow the parade clock.
+export function festivalBeat(index:number,alarm:boolean){
+ if(alarm){
+   note(137,.34,.175,0,31)
+   if(index%3===0)note(84,.49,.09,0,36)
+   return
+ }
+ const heavy=index%4===0
+ note(heavy?154:124,.37,heavy?.18:.12,0,42)
+ note(303,.064,.032,0,74)
+ if(index%4===3)note(165,.21,.066,.24,64)
+ if(index%4===0){
+   for(const [n,tone] of [877,1307,2134,2469].entries())note(tone,1.1,.015/(1+n),0,tone*.967)
+ }
+ const f=[330,392,440,587,659,587,440,392][index%8]
+ note(f,.39,.034,.025,f*.994);note(f*2,.26,.008,.026)
+}

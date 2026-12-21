@@ -1,3 +1,4 @@
+import {bazaar,petals} from './bazaar'
 import {skylight} from './light'
 import * as T from 'three'
 import {actor} from './actors'
@@ -14,14 +15,14 @@ export function district(sand:T.Texture){
  scene.add(light,new T.HemisphereLight(0xd8e2ff,0x987e98,1.47))
  const ground=new T.Mesh(new T.PlaneGeometry(74,78),new T.MeshLambertMaterial({map:sand}))
  ground.rotation.x=-pi/2;ground.receiveShadow=true;scene.add(ground)
- const reveal=market(scene)
+ const reveal=market(scene),marketLife=bazaar(scene),flutter=petals(scene)
  const rays=skylight(scene,[[-3.47,19,5.43,11],[1,9,5.3,10],[-4,-2,5,11],[2.8,-13,5.65,10],[-7,-14,3.6,10]])
  const hero=actor('festival'),prince=actor('prince','#edab46',2.38)
  scene.add(hero.root,prince.root)
  const mana=actor('mana')
  scene.add(mana.root);mana.root.position.set(-1.45,.09,-17.4);mana.pose(2,0)
  const people=Array.from({length:48},(_,i)=>{
-    const a=actor(i===0?'dancer':i<5||i%9===1?'guard':i%3===0?'woman':'local',['#86405d','#256055','#3e5774','#bb5727','#a23527','#744234','#844334'][i%7],1.79+i%5*.083)
+    const a=actor(i===0?'dancer':i<=2?'drummer':i<5||i%9===1?'guard':i%3===0?'woman':'local',['#86405d','#256055','#3e5774','#bb5727','#a23527','#744234','#844334'][i%7],1.79+i%5*.083)
     a.sprite.material.transparent=true;a.sprite.material.alphaTest=.08
     scene.add(a.root)
     return a
@@ -35,7 +36,7 @@ export function district(sand:T.Texture){
     a.sprite.renderOrder=4
  }
  scene.add(thread)
- function animate(t:number,parade:number,flight:number,alarm:boolean,gate:boolean){
+ function animate(t:number,parade:number,flight:number,alarm:boolean,gate:boolean,close:boolean){
    rays.visible=!alarm&&!gate
    mana.root.visible=gate
    reveal(hero.root.position.x,hero.root.position.z)
@@ -45,6 +46,8 @@ export function district(sand:T.Texture){
    light.color.set(alarm?0xff9661:0xffe2ad)
    scene.fog!.color.set(alarm?0x9c5749:0xffd296)
    const show=parade>=0&&!gate
+   marketLife(t,hero.root.position.z,show||gate)
+   flutter(parade,alarm)
    people.forEach((a,i)=>{
      const k=i%2?1:-1,seed=i*17.43
      const patrol=i%4===2
@@ -56,7 +59,11 @@ export function district(sand:T.Texture){
      let frame=patrol&&Math.abs(Math.cos(u))>.12?1+Math.floor((z+22)*3.84)%8:0
      if(!patrol&&Math.sin(u)>.72)direction=3
      if(i===0){x=-6.23;z=15.05;direction=[0,5,2,7,3,6,1,4][Math.floor(t*5)%8];frame=1+Math.floor(t*9)%8}
-     if(i>0&&i<=4){x=k*(i<=2?7.37:8.17);z=i<=2?-13.45:-16;direction=k>0?1:2;frame=1+Math.floor(t*8)%8}
+     if(i>0&&i<=2){
+       x=k*7.69;z=-14.49;direction=k>0?6:7
+       frame=1+(Math.floor((show?parade:t*.45)*8)+(i-1)*4)%8
+     }
+     if(i===3||i===4){x=k*8.45;z=-16;direction=k>0?1:2;frame=0}
      if(i>=43){x=k*(7.92+i%3*.58);z=-9.56-i%5*.965;direction=k>0?1:2;frame=0}
      if(i>=5&&i<43){
        if(Math.abs(z-23)<.74)x=k*2.4
@@ -82,10 +89,16 @@ export function district(sand:T.Texture){
      // Keep each pedestrian on its own clock, even when passing under the party.
      const gap=(p:T.Vector3)=>Math.hypot(p.x-x,(p.z-z)*.66)
      const separation=Math.min(gap(hero.root.position),gap(prince.root.position))
-     a.sprite.material.opacity=show||gate||i===0&&!running?1:T.MathUtils.smoothstep(separation,.28,1.28)
+     const nearby=close&&z>hero.root.position.z-1.6
+     const center=(hero.root.position.x+prince.root.position.x)*.5
+     const between=close&&z>hero.root.position.z-4.2&&Math.abs(x-center)<1.48
+     const hidden=between||nearby&&(separation<2.37||z>hero.root.position.z+1.02)
+     if(hidden&&i!==0){a.root.visible=false;return}
+     a.sprite.material.opacity=show||gate||i===0&&!running||close?1:T.MathUtils.smoothstep(separation,.28,1.28)
      a.root.position.set(x,.08,z)
      a.sprite.material.color.set(alarm?0xffdecc:0xf5f3ef)
-     a.pose(direction,frame)
+     const idle=frame===0&&!gate&&i>=5&&i%9!==1&&(t+seed)%(3.1+.22*(i%5))<.16
+     a.pose(direction,idle?9:frame)
      if(i===0&&!running&&!gate&&!runningAway)a.root.position.y+=Math.abs(Math.sin(t*4))*.23
    })
    lions.forEach((l,i)=>{
@@ -93,9 +106,12 @@ export function district(sand:T.Texture){
      const u=alarm?5.3+(running?flight+1.95:parade):Math.max(parade,0)
      const d=i-2
      const step=u*(5+i*.32)+i
+     const flourish=show&&!alarm?Math.max(0,Math.sin((parade-1.82)*pi/2.1))*Number(parade<4):0
      l.root.position.x=d*2.74+(alarm?Math.sin(step*.67)*.79:Math.sin(u*2)*.16)
      l.root.position.z=-17.22+Math.min(4.38,u*1.14)-Math.abs(d)*.78+(alarm?Math.sin(step*.78)*1.49:0)+(running?Math.min(4,flight*1.3):0)
      l.root.rotation.y=alarm?Math.sin(step*.54)*1.13:-d*.135
+     l.root.position.z+=flourish*(i===2?.85:-.39)
+     l.root.rotation.y+=flourish*(i===2?-.26:-d*.175)
      l.dance(show||running?u:t*.32,alarm)
    })
    thread.visible=running

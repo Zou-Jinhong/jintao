@@ -1,16 +1,21 @@
+import {counter} from './dagger'
 import {film} from './lens'
 import * as T from 'three'
 import {district} from './district'
 import {Companion,streetClear} from './companion'
 import {Gait} from './motion'
 import {clamp} from './physics'
-import {note,score} from './music'
+import {festivalBeat,score} from './music'
 
 type Line=[string,string]
 const by=(id:string)=>document.getElementById(id)!
-export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:boolean,gift:boolean)=>void,returnHome:()=>void){
+export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:boolean,gift:boolean)=>void,returnHome:(gift:boolean,t:number)=>void){
  const {scene,hero,prince,animate}=district(sand)
  const camera=new T.PerspectiveCamera(38,16/9,.1,75)
+ const leadCamera=new T.PerspectiveCamera(38,16/9,.1,75)
+ const steady=matchMedia('(prefers-reduced-motion: reduce)')
+ let display:ReturnType<typeof counter>|undefined
+ let atCounter=false,offering=false,spokenAt=0
  const escort=new Companion()
  const gait=new Gait(),pos=hero.root.position,friend=prince.root.position
  const script=by('script'),action=by('talk'),caption=by('caption'),guide=by('objective')
@@ -29,6 +34,7 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
    lines=list;after=done;read=-1;advance()
  }
  function advance(){
+   spokenAt=t
    read++
    if(read>=lines.length){read=-1;script.hidden=true;after();return}
    if(lines[read][0]==='阿了家')homecoming=true
@@ -48,7 +54,7 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
    }
  }
  function reset(){
-   stage=t=timer=0;homecoming=false;mode='street';beat=-1;gift=false;gait.reset();escort.reset()
+   atCounter=false;offering=false;hero.root.visible=prince.root.visible=true;prince.carry(false);stage=t=timer=0;homecoming=false;mode='street';beat=-1;gift=false;gait.reset();escort.reset()
    pos.set(0,.08,25.65);friend.set(1.2,.08,25.12)
    camera.position.set(0,6.2,35.7)
    score('street');renderer.shadowMap.needsUpdate=true
@@ -75,13 +81,13 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
       ['伊嗣','鼓声都没响呢，还早还早。'],
       ['莫潘 · 心声','可鼓声早就填满了我的耳朵。我看着他跟着拍子敲桌面，忽然有些心痛。']
     ],()=>stage++);break
-    case 2:say([
+    case 2:atCounter=true;say([
       ['市城 · 武具摊','汉语、粟特语、突厥语。摊主换了三种话招呼客人，算机咔嗒一响，吞进了一截帛。'],
       ['莫潘 · 心声','那柄大马士革匕首，连鞘上的花纹都同我的一样。乌玛依曾说，暴力有时也是一种慈悲。如今她就在城外。'],
       ['伊嗣','怎么，看上什么好东西了？']
     ],()=>choose('莫潘','我摸了摸腰间的刀鞘，想起酒肆里的话。',[
-      ['买下，送给伊嗣',()=>{gift=true;say([['莫潘','拿着。有朝一日你有了可以守护的东西，可不能赤手空拳啊。'],['伊嗣','……好。'],['莫潘 · 心声','他低头摸着刀鞘上凸起的纹饰。那一声“好”，轻得我几乎没听见。']],()=>stage++)}],
-      ['把匕首放回去',()=>say([['莫潘 · 心声','他说他怕杀人。我把刀放了回去，伸手拽了拽他空着的衣袖。']],()=>stage++)]
+      ['买下，送给伊嗣',()=>{gift=true;offering=true;atCounter=false;say([['莫潘','拿着。有朝一日你有了可以守护的东西，可不能赤手空拳啊。'],['伊嗣','……好。'],['莫潘 · 心声','他低头摸着刀鞘上凸起的纹饰。那一声“好”，轻得我几乎没听见。']],()=>{offering=false;stage++})}],
+      ['把匕首放回去',()=>{atCounter=false;say([['莫潘 · 心声','他说他怕杀人。我把刀放了回去，伸手拽了拽他空着的衣袖。']],()=>stage++)}]
     ]));break
     case 3:mode='parade';timer=0;beat=-1;score('dance')
      pos.set(-.57,.1,-8);friend.set(.78,.1,-8);gait.reset();break
@@ -159,7 +165,7 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
    if(homecoming){
      by('districtName').textContent='阿了家小院'
      by('destination').hidden=guide.hidden=action.hidden=caption.hidden=by('pad').hidden=true
-     returnHome()
+     returnHome(gift,t)
      return
    }
    const s=target()
@@ -179,7 +185,7 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
       const tick=Math.floor(timer*(panic?6:2))
       if(beat!==tick&&(!speaking||!panic)){
         beat=tick
-        note(panic?115:138,.43,panic?.24:.13,0,38)
+        festivalBeat(tick,panic)
       }
       if(!speaking){
         caption.hidden=false
@@ -201,23 +207,58 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
      else if(breath<=0||timer>9.8)choose('人潮','掌心一空。人群又把我推回原处。',[['重新抓住他的手',checkpoint],['跟随伊嗣离开',gate]])
    }
    if(mode==='gate'&&read>=5)friend.set(1.34,.08,-16.65)
+   const inspecting=atCounter&&speaking&&(read===1||by('more').hidden)
+   const shot=inspecting?'counter':offering&&read===0?'offer':'street'
+   if(script.dataset.shot!==shot)script.dataset.shot=shot
+   if(inspecting){
+     by('destination').hidden=true
+     display??=counter()
+     display(renderer,t)
+     return
+   }
    const right=friend.x>pos.x
-   hero.pose(speaking?right?2:1:show?3:gait.face,speaking||show?0:gait.frame)
-   if(mode==='street')prince.pose(escort.gait.face,escort.gait.frame)
-   else prince.pose(speaking?right?1:2:run?0:3,run&&!speaking?1+Math.floor(timer*11)%8:0)
+   const pause=t-spokenAt
+   const bowed=speaking&&mode==='street'&&!lane()&&stage===0&&read===2
+   const received=gift&&(!offering||read>0)
+   prince.carry(received)
+   if(script.dataset.dagger!==String(received))script.dataset.dagger=String(received)
+   const presenting=offering&&read===0
+   const heroRest=presenting?10:bowed?11:t%4.3<.135?9:0
+   const princeRest=offering?(read===0?10:11):(t+1.14)%3.63<.155?9:0
+   const listen=mode==='street'&&stage===1&&speaking&&!lane()&&read>=3&&read<=4
+   hero.pose(speaking?right?2:1:show?3:gait.face,speaking?heroRest:show?0:gait.frame||heroRest)
+   if(mode==='street')prince.pose(listen?6:escort.gait.face,escort.gait.frame||princeRest)
+   else prince.pose(speaking?right?1:2:run?0:3,run&&!speaking?1+Math.floor(timer*11)%8:princeRest)
    guide.textContent=message;guide.hidden=!message
-   animate(t,show?timer:-1,run?timer:-1,panic,mode==='gate')
-   const z=show?-11.95:pos.z+(run?1.42:lane()?.32:speaking?1.15:-.84)
-   const x=show?0:speaking?(pos.x+friend.x)*.49:pos.x*.83
-   camera.position.lerp(new T.Vector3(x,show?5.82:lane()?7.42:speaking?5.68:8.55,z+(show?12.2:speaking?9.23:11.48)),1-Math.exp(-dt*6))
-   camera.lookAt(x,show?1.33:speaking?1.02:.58,z);camera.updateMatrixWorld()
+   const close=speaking&&mode==='street'&&!lane()
+   animate(t,show?timer:-1,run?timer:-1,panic,mode==='gate',close)
+   const look=close&&listen?-6.23:(pos.x+friend.x)*.5
+   const x=show?0:speaking?look:pos.x*.83
+   const z=show?-11.95:pos.z+(run?1.42:lane()?.32:close?.46:speaking?1.15:-.84)
+   const push=close?.27*T.MathUtils.smoothstep(pause,0,3):0
+   const eyeY=show?5.49:lane()?7.42:close?3.04:speaking?5.68:7.19
+   const eyeZ=show?12.2:close?(offering?6.38:7.25)-push:speaking?9.23:11.48
+   const turn=close?(listen?1.65:-.53):0
+   camera.position.lerp(new T.Vector3(x+turn,eyeY,z+eyeZ),1-Math.exp(-dt*6))
+   camera.lookAt(x,show?1.33:close?.46:speaking?1.02:.58,z);camera.updateMatrixWorld()
    const mark=by('destination')
    mark.hidden=mode!=='street'||speaking
    if(!mark.hidden){
       const v=new T.Vector3(s.x,1.35,s.z).project(camera)
       mark.style.left=clamp((1+v.x)*50,6,94)+'%';mark.style.top=clamp((1-v.y)*50,17,80)+'%'
    }
-   if(show)film(renderer,scene,camera,9,15.2,6,panic?1:0)
+   const detail=mode==='parade'&&timer>=1.88&&timer<3.92&&!steady.matches
+   if(show)caption.dataset.shot=detail?'lead':'group'
+   hero.root.visible=prince.root.visible=!detail
+   if(detail){
+     const u=T.MathUtils.smoothstep(timer,1.88,3.92)
+     const z=-17.22+Math.min(4.38,timer*1.14)
+     leadCamera.position.set(-2.65+3.37*u,2.36+.38*u,z+7.95+.36*u)
+     leadCamera.lookAt(0,1.83,z+.87)
+     film(renderer,scene,leadCamera,4.6,8,6)
+   }
+   else if(show)film(renderer,scene,camera,9,15.9,6,panic?1:0)
+   else if(close)film(renderer,scene,camera,5.75,8.85,5.8)
    else if(speaking)film(renderer,scene,camera,8.5,12.5,5.5,panic?1:0)
    else film(renderer,scene,camera,10.8,16.2,7.8,panic?1:0)
    renderer.shadowMap.autoUpdate=false

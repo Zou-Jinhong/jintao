@@ -20,13 +20,13 @@ try{
  await page.goto(pathToFileURL(file).href)
  await page.waitForSelector('main button',{timeout:15000})
  const list=page.locator('main button')
- assert.equal(await list.count(),9)
+ assert.equal(await list.count(),10)
  await page.click('#pause')
- for(let i=0;i<9;i++){
+ for(let i=0;i<10;i++){
    await list.nth(i).click()
    assert.equal(await page.textContent('h1'),await list.nth(i).textContent())
    await page.waitForTimeout(160)
-   if([0,5,6,7].includes(i))await page.screenshot({path:'.work/gallery'+i+'.jpg',quality:93})
+   if([0,5,6,7,9].includes(i))await page.screenshot({path:'.work/gallery'+i+'.jpg',quality:93})
  }
  await page.keyboard.press('ArrowRight');await page.click('#rotate');await page.click('#pause')
  await page.mouse.move(590,330);await page.mouse.down();await page.mouse.move(840,380,{steps:5});await page.mouse.up()
@@ -35,8 +35,8 @@ try{
  if(!process.argv.includes('--view-only')){
    const data=Buffer.from(await page.evaluate(()=>window.figureArchive()),'base64')
    assert.equal(data.subarray(0,4).toString(),'glTF')
-   writeFileSync('.work/Figures.glb',data)
+   writeFileSync('.work/Figures-v8.glb',data)
    console.log('Collection bytes',data.length)
  }
- console.log('All nine model previews passed')
+ console.log('All ten model previews passed')
 }finally{await browser.close()}

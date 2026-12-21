@@ -1,10 +1,10 @@
 import {shadowMap} from './light'
 import * as T from 'three'
-export type Role='archer'|'festival'|'prince'|'dancer'|'guard'|'local'|'mana'|'woman'|'an'|'chen'|'weary'
+export type Role='archer'|'festival'|'prince'|'dancer'|'drummer'|'guard'|'local'|'mana'|'woman'|'an'|'chen'|'weary'
 const sheets=new Map<string,HTMLCanvasElement>()
 const ink='#251827',hair='#402435',skin='#f8bd91',gold='#ffc45d',scarlet='#cd3421'
 // Every frame shares a single floor line. One stride has two contacts and two passing poses.
-function paint(role:Role,dye:string){
+function paint(role:Role,dye:string,hasDagger=false){
  const sheet=document.createElement('canvas')
  sheet.width=48*12;sheet.height=56*8
  const c=sheet.getContext('2d')!
@@ -21,8 +21,11 @@ function paint(role:Role,dye:string){
    c.save();c.translate(frame*48,row*56)
    if(row===1||row===4||row===6){c.translate(48,0);c.scale(-1,1)}
    const side=row===2||row===1,diagonal=row>=4,back=row===3||row>=6,draw=frame>=9
+   const social=silk||man||role==='local'||role==='woman'||role==='mana'
+   const blink=social&&frame===9, gesture=social&&frame===10, bowed=social&&frame===11
    const phase=frame===0||draw?0:(frame-1)*Math.PI/4
-   const stride=Math.round(Math.sin(phase)*5),bob=Math.round(Math.abs(stride)*.21)
+   const drum=role==='drummer'&&back
+   const stride=drum?0:Math.round(Math.sin(phase)*5),bob=drum?Math.round(Math.abs(Math.cos(phase))):Math.round(Math.abs(stride)*.21)
    const rect=(color:string,x:number,y:number,w:number,h:number)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)}
    function line(color:string,w:number,...p:number[]){
      for(let i=2;i<p.length;i+=2){
@@ -49,14 +52,14 @@ function paint(role:Role,dye:string){
      line(coat,3,18,51,26,50,32,44+rest)
      rect(gold,34,49,4,1)
    }else for(const sign of [-1,1]){
-     const off=side?sign*(frame?stride:3):diagonal?sign*(3+Math.round(stride*.64)):sign*3
-     const x=24+off,y=53-(frame&&!draw?Math.round(Math.max(0,sign*Math.cos(phase))*4):0)
+     const off=side?sign*(frame&&!(draw&&social)?stride:3):diagonal?sign*(3+Math.round(stride*.64)):sign*3
+     const x=24+off,y=53-(frame&&!draw&&!drum?Math.round(Math.max(0,sign*Math.cos(phase))*4):0)
      const knee=side||diagonal?Math.round((x+24)*.5)+1:x
      line(ink,4,24+sign*2,42,knee,47,x,y-1,x+(side||diagonal?2:sign),y-1)
      line('#85452d',2,x,44,x,y-3);rect(gold,x-2,y-5,4,1)
    }
-   c.translate(rest?rest:diagonal&&frame?1:0,bob+rest*5)
-   const tail=frame?Math.round(Math.cos(phase)*2):0
+   c.translate(rest?rest:diagonal&&frame&&!draw?1:0,bob+rest*5)
+   const tail=bowed?2:blink?-1:frame?Math.round(Math.cos(phase)*2):0
    if(bow||silk||weary||role==='dancer'){
      line('#96202a',4,21,23,13,25,7,30+tail,3,29+tail)
      line(scarlet,2,21,23,13,24,7,29+tail,3,28+tail)
@@ -137,8 +140,14 @@ function paint(role:Role,dye:string){
      if(back&&!draw)line(gold,1,bx-1,by-1,bx+2,by-3)
    }
    for(const k of [-1,1]){
-     const x=lowered?(k===1?31:27):listen?(k===1?officer?38:32:27):rest?(k===1?30+rest*2:24):draw?(k===1?back?31:38:17):side?24-stride*k+2*k:diagonal?24+k*7-Math.round(stride*.66)*k:24+k*9-Math.round(stride*.28)
-     const y=lowered?34:listen&&officer&&k===1?29:rest?31+rest:draw?24:35+(side?0:Math.round(stride*k/3))
+     const lift=drum?.5-.5*k*Math.cos(phase):0
+     const x=drum?24+k*(10+Math.round(2*lift)):gesture?(k===1?36:29):bowed?(k===1?31:27):blink?(side?24+k*2:24+k*8):lowered?(k===1?31:27):listen?(k===1?officer?38:32:27):rest?(k===1?30+rest*2:24):draw?(k===1?back?31:38:17):side?24-stride*k+2*k:diagonal?24+k*7-Math.round(stride*.66)*k:24+k*9-Math.round(stride*.28)
+     const y=drum?26-Math.round(10*lift):gesture?(k===1?29:31):bowed?32:blink?35:lowered?34:listen&&officer&&k===1?29:rest?31+rest:draw?24:35+(side?0:Math.round(stride*k/3))
+     if(drum){
+       const u=x+k*(7-4*lift),v=y-3-8*lift
+       line(ink,3,x,y,u,v);line(gold,1,x,y,u,v)
+       rect(scarlet,u-2,v-2,4,4);rect('#ffe495',u-1,v-2,2,1)
+     }
      const start=side?23:24+k*6
      line(ink,5,start,26,x,y);line(k<0&&side?shadow:coat,4,start,26,x,y-2)
      rect(shade,x-2,y-4,4,2)
@@ -146,7 +155,8 @@ function paint(role:Role,dye:string){
      rect(accent,x-2,y-5,4,1);rect(gold,x-2,y-3,4,1);rect(skin,x-1,y-1,3,3)
    }
    c.save()
-   if(lowered)c.translate(2,2)
+   if(bowed)c.translate(1,2)
+   else if(lowered)c.translate(2,2)
    else if(listen&&officer)c.translate(1,1)
    rect(ink,16,10,16,11);rect(ink,18,8,12,15);rect(hair,17,10,14,10)
    rect('#774035',18,11,8,2)
@@ -225,6 +235,15 @@ function paint(role:Role,dye:string){
        rect('#cc2e27',21,19,4,2);rect('#fff494',23,19,1,1)
      }
    }
+   if(role==='drummer'){
+     line(scarlet,3,16,11,24,10,31,11)
+     rect(gold,22,9,4,3);rect('#fff0ab',23,10,2,1)
+     if(back){
+       line(scarlet,2,24,11,21,18,17+tail,20)
+       line('#ff7549',1,24,12,25,17,28+tail,20)
+       line(gold,2,18,26,24,30,30,26)
+     }
+   }
    if(man){
       rect('#48303b',17,7,14,3);rect('#774536',19,6,10,2)
       rect('#b56836',16,11,16,1);rect('#eaa743',22,9,6,3)
@@ -287,6 +306,12 @@ function paint(role:Role,dye:string){
        rect('#edac5d',26,18,2,1)
      }
    }
+   if((blink||bowed)&&!back){
+     for(const x of side?[29]:diagonal?[23,29]:[20,27]){
+       rect(skin,x-1,16,3,3)
+       rect('#6a3330',x-1,18,3,1);rect(ink,x,18,2,1)
+     }
+   }
    c.restore()
    line(bow?scarlet:accent,2,18,23,24,25,29,23)
    if(bow&&(side||back||diagonal)){
@@ -297,6 +322,27 @@ function paint(role:Role,dye:string){
      line(ink,6,side?14:30,23,22,35)
      line('#904228',4,side?14:30,23,22,35)
      rect(gold,side?12:28,22,4,2)
+   }
+   if(silk&&gesture){
+     line(ink,4,29,27,44,27)
+     line('#126366',3,29,27,44,27)
+     for(let i=0;i<4;i++)rect(gold,30+3*i,26,1,3)
+     line(gold,1,39,25,39,29);rect('#ab2d1e',43,27,2,4)
+   }
+   if(silk||man&&hasDagger){
+     // The same turquoise enamel and red tassel are visible at street scale.
+     const a=side?22:back?31:17,s=back?1:-1
+     const b=a+s*(5+Math.round(stride*.29))
+     line(ink,4,a-s*3,31,a,34,b,43)
+     line('#14666c',3,a,34,b,43)
+     line(gold,1,a-s*3,30,a,34)
+     line('#fee197',1,a-2,33,a+2,35)
+     for(let n=0;n<=3;n++){
+       const j=Math.round(a+(b-a)*n/3)
+       rect('#efae48',j-1,35+2*n,2,1)
+       rect('#78ffdf',j,36+2*n,1,1)
+     }
+     rect(gold,b-1,42,3,2);rect('#bc2930',b-1,44,2,2)
    }
    c.restore()
  }
@@ -344,11 +390,20 @@ export function actor(role:Role,dye='#995536',height=2.26){
    geo.applyMatrix4(new T.Matrix4().set(height*48/56,height*.61,0,0, 0,0,1,0, 0,-height*.36,0,0, 0,0,0,1))
    cast.position.y=.01;root.add(cast)
  }
+ let armed=false
+ function carry(value:boolean){
+   if(role!=='prince'||value===armed)return
+   armed=value
+   const name=value?key+'-gift':key
+   if(!sheets.has(name))sheets.set(name,paint(role,dye,value))
+   map.image=sheets.get(name)!
+   map.needsUpdate=true
+ }
  function pose(row:number,frame:number){
    map.offset.set(frame/12,(7-row)/8)
    shade.material.opacity=.73*sprite.material.opacity
    if(cast)cast.material.opacity=.26*sprite.material.opacity
  }
  pose(0,0)
- return {root,sprite,pose}
+ return {root,sprite,pose,carry}
 }

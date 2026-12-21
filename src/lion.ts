@@ -58,6 +58,21 @@ export function lion(index:number){
    bake(ear,false);return ear
  })
  const eyes=pivot(head,0,.15,0),brows=pivot(head),spark=pivot(head)
+ // Each semicircular shutter pivots behind the eye rim. The eyeball keeps its size.
+ const lids=[-1,1].map(s=>{
+   const lid=pivot(head,0,.15,.785)
+   for(const k of [-1,1]){
+     const x=.47*k
+     const shell=part(lid,trim,x,0,0,.381,.381,.336)
+     shell.geometry=new T.SphereGeometry(1,20,8,0,2*PI,s>0?0:PI/2,PI/2)
+     for(let j=-6;j<=6;j++){
+       const a=j*.218
+       oval(lid,gold,x+.367*sin(a),s*.019,.332*cos(a),.093,.054,.045)
+     }
+   }
+   bake(lid,false,true)
+   return lid
+ })
  for(const k of [-1,1]){
    const x=.47*k
    for(const [paint,r,z] of [[shade,.93,.57],[gold,.84,.66],[black,.74,.73],[bone,.67,.78],[black,.51,.84],[brass,.36,.88],[black,.3,.92]]){
@@ -127,11 +142,12 @@ export function lion(index:number){
  oval(chin,lip,0,-.202,.426,1.54,.285,.949)
  oval(chin,black,0,-.137,.458,1.33,.17,.74)
  oval(chin,0xff6867,0,-.087,.63,.72,.12,.42)
+ const beard=pivot(chin,0,-.25,.79)
  for(let i=-5;i<=5;i++){
    const len=[.63,.52,.675,.74,.58][index]-.053*Math.abs(i)
-   oval(chin,fur,i*.12,-.284-len*.34,.79-i*i*.008,.16,len,.176).rotation.z=i*.047
+   oval(beard,fur,i*.12,-.034-len*.34,-i*i*.008,.16,len,.176).rotation.z=i*.047
    part(chin,gold,i*.12,-.25,.864-i*i*.008,.112,.115,.09,true)
-   cord(chin,i%2?fur:bone,[i*.118,-.32,.843-i*i*.008],[i*.143,-.319-len*.917,.746-i*i*.008],.052,.048)
+   cord(beard,i%2?fur:bone,[i*.118,-.07,.053-i*i*.008],[i*.143,-.069-len*.917,-.044-i*i*.008],.052,.048)
  }
  const tassels=[-1,1].map(k=>{
     const tab=pivot(head,k*.914,-.414,.253)
@@ -142,7 +158,7 @@ export function lion(index:number){
     cord(tab,gold,[k*.04,-.595,0],[k*.046,-.63,0],.084)
     bake(tab,false);return tab
  })
- for(const p of [body,head,chin,brows,eyes,tail])bake(p,false,p===head||p===eyes)
+ for(const p of [body,head,chin,beard,brows,eyes,tail])bake(p,false,p===head||p===eyes)
  // The glints change colour with the alarm, independently of the coat.
  const glint=new T.MeshBasicMaterial({color:0xffffff})
  for(const m of spark.children as T.Mesh[]){m.material=glint;m.castShadow=false}
@@ -156,7 +172,10 @@ export function lion(index:number){
    for(let j=-1;j<=1;j++)oval(leg,bone,j*.147,-1.013,.37,.145,.142,.19)
    bake(leg,false);return leg
  })
- const steam=Array.from({length:3},()=>{const a=part(body,bone,0,0,0,1,1,1,true);a.castShadow=false;return a})
+ const steam=Array.from({length:4},()=>{
+   const puff=new T.Sprite(new T.SpriteMaterial({map:shadowMap,color:bone,transparent:true,depthWrite:false}))
+   body.add(puff);return puff
+ })
  return {root,dance(time:number,panic:boolean){
     // The centre lion leads. Each pair answers a fraction of a beat later.
     const answer=[.23,.08,0,.135,.31][index]
@@ -172,8 +191,14 @@ export function lion(index:number){
     head.rotation.set(-.18+.1*pulse+dip*.32-lift*.39, .29*sin(PI*t+index*.65),.14*cos(PI*t+index*.56)+(panic?.24*flutter:0))
     chin.rotation.x=.04+.34*(1+cos(4*PI*t))+.1*jump
     brows.position.y=.043*flutter+.057*jump
-    eyes.scale.y=Math.min(1,.12+Math.abs(cycle-.59)*12)
-    spark.visible=eyes.scale.y>.9;glint.color.set(panic?0xff2313:0xffffff)
+    const shut=1-T.MathUtils.smoothstep(Math.abs(cycle-.61),.028,.153)
+    lids.forEach((lid,j)=>{
+       lid.visible=shut>.01
+       lid.rotation.x=(j?-1:1)*(1-shut)*1.48
+    })
+    beard.rotation.x=-chin.rotation.x*.52+.16*sin(4*PI*t-.63)+.14*jump
+    beard.rotation.z=-.17*cos(PI*t+index*.56-.45)
+    spark.visible=shut<.15;glint.color.set(panic?0xff2313:0xffffff)
     ears.forEach((ear,i)=>ear.rotation.z=(i===0?1:-1)*(.18+.29*flutter))
     tassels.forEach((p,j)=>p.rotation.set(.34*cos(2*PI*t+.69),0,(j?1:-1)*(.18+.37*jump)+.16*pulse))
     tail.rotation.set(.28*pulse,0,.55*cos(2*PI*t+.8))
@@ -183,8 +208,10 @@ export function lion(index:number){
        l.position.y=1.16+Math.max(0,stride)*.126
     })
     steam.forEach((a,i)=>{
-       const u=(t*1.34+i/3+1)%1
-       a.position.set(.16*sin(t*4)+u*.41,2.31+u*1.27,-1.3-u*.5);a.scale.setScalar((.26+.12*sin(u*PI))*(1-u))
+       const u=(t*1.18+i/4+1)%1
+       a.position.set(.19*sin(t*4)+u*.46,2.29+u*1.46,-1.3-u*.51)
+       a.scale.setScalar(.19+u*.88)
+       a.material.opacity=(panic?.77:.43)*(1-u)
     })
  }}
 }

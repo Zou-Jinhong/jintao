@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {GLTFExporter} from 'three/examples/jsm/exporters/GLTFExporter.js'
+import {displayDagger} from '../src/dagger'
 import {lion} from '../src/lion'
 import {automaton} from '../src/automaton'
 import {mounted} from '../src/siege'
@@ -61,6 +62,7 @@ for(const k of [-1,1]){
  m.children[0].geometry.translate(-k*9,0,-9.85)
  add(k===1?'石脂车':'粮车','市城 · 巷道',k===1?'#89455b':'#c5894d',k===1?'陶罐封口缠着红布，车身两侧设有护栏。':'扎口的粮袋装在木板车上。轮辐、车毂和横栏做成了独立的结构。',m,2.58,-.55)
 }
+add('青鞘匕首','市城 · 武具摊','#42bfad','看刀身的水波纹和鞘上的五颗青石。若在武具摊买下它，伊嗣腰间也会多出一柄配刀。',displayDagger(),2.58,-.17)
 let index=0,paused=false,time=0
 function frame(){
  const a=pieces[index]
@@ -99,12 +101,13 @@ window.figureArchive=async()=>{
    v.pose?.(.15)
    const copy=v.group.clone();copy.visible=true
    copy.traverse(o=>{
+     if(o.isSprite)o.visible=false
      if(o.isMesh&&o.visible){
        const mat=o.material
        o.material=new T.MeshStandardMaterial({color:mat.color,vertexColors:mat.vertexColors,roughness:.73})
      }
    })
-   copy.position.set(i<5?(i-2)*3.6:(i-6.5)*4.26,0,i<5?0:6.25)
+   copy.position.set(i<5?(i-2)*3.6:i===9?0:(i-6.5)*4.26,0,i<5?0:i===9?10.4:6.25)
    archive.add(copy)
  }
  const bin=await new GLTFExporter().parseAsync(archive,{binary:true,onlyVisible:true})

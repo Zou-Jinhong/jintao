@@ -3,10 +3,10 @@ import bpy,os
 from mathutils import Vector
 bpy.ops.wm.read_factory_settings(use_empty=True)
 root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-bpy.ops.import_scene.gltf(filepath=root+'/.work/Figures.glb')
+bpy.ops.import_scene.gltf(filepath=root+'/.work/Figures-v8.glb')
 scene=bpy.context.scene
 roots=[o for o in scene.objects if o.parent is None]
-assert len(roots)==9,len(roots)
+assert len(roots)==10,len(roots)
 meshes=[o for o in scene.objects if o.type=='MESH']
 assert len(meshes)>45
 assert any(o.data.color_attributes for o in meshes)
@@ -26,4 +26,4 @@ for area in bpy.context.screen.areas:
         v.region_3d.view_distance=21
 bpy.ops.object.select_all(action='DESELECT')
 print('Root groups',len(roots),'Meshes',len(meshes))
-bpy.ops.wm.save_as_mainfile(filepath=root+'/art/Figures-v6.blend',compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=root+'/art/Figures-v8.blend',compress=True)
