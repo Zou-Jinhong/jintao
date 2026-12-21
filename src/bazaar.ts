@@ -1,3 +1,4 @@
+import {path} from './story'
 import * as T from 'three'
 import {bake,part,shaft,oval,cord,dark,gold,cream,wood,red,lantern} from './scenery'
 import {shadowMap} from './light'
@@ -125,8 +126,26 @@ export function bazaar(scene:T.Scene){
  }
  bake(g)
  const peck=sparrow(scene)
+ const knot=new T.Group(),ends:T.Group[]=[]
+ scene.add(knot);knot.position.set(9,1.243,10.108)
+ shaft(knot,0xe63316,0,0,0,.191,.076,1,12)
+ for(const k of [-1,1]){
+   oval(knot,0xb22113,k*.119,.016,.205,.238,.118,.087).rotation.z=k*.54
+   const tail=new T.Group()
+   knot.add(tail);ends.push(tail);tail.position.set(.046*k,-.007,.21)
+   for(let j=0;j<6;j++){
+     const v=.049*j
+     part(tail,j%2?0xac180e:0xda3015,k*v*.37,-v,.027*Math.sin(j*.76),.106,.064,.027).rotation.z=k*.39
+   }
+   part(tail,gold,k*.081,-.219,-.003,.105,.024,.037).rotation.z=k*.39
+   bake(tail,false)
+ }
+ oval(knot,0xf13d1b,0,0,.258,.146,.116,.073)
+ bake(knot,false,true)
  return (t:number,z:number,show:boolean)=>{
    peck(t)
+   knot.visible=path.east
+   ends.forEach((tail,i)=>tail.rotation.z=.148*Math.sin(5*t+i)+.18*(i?1:-1))
    // Leave the camera side of the crossing open. Only the far spans frame the view.
    for(const row of lines)row.arch.visible=!show&&row.z<z+2.65
  }

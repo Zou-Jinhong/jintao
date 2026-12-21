@@ -1,3 +1,4 @@
+import {path} from './story'
 import {fireline} from './flames'
 import {film} from './lens'
 import {automaton} from './automaton'
@@ -5,7 +6,7 @@ import {rampart} from './rampart'
 import {battery,effects,mounted} from './siege'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import {shaft,cord,rim} from './scenery'
+import {shaft,cord,rim,oval,bake} from './scenery'
 import {actor} from './actors'
 const V=T.Vector3
 const stone=0x926352,black=0x241c28,steel=0x49404a,brass=0xffb946
@@ -79,6 +80,42 @@ export function battlefield(renderer:T.WebGLRenderer){
    }
  }
  batch(wall);batch(rubble)
+ // Filled grain sacks on the parapet and a signal strip tied to a lance.
+ const sacks=new T.Group(),warningFlag=new T.Group(),ties:T.Group[]=[]
+ scene.add(sacks,warningFlag)
+ for(const k of [-1,1])for(let n=0;n<6;n++){
+   const row=n<3?0:n<5?1:2
+   const x=k*(2.77+((n<3?n:n<5?n-2.5:1)-1)*.92)
+   const y=1.529+row*.284,z=3.737-row*.023
+   const sack=oval(sacks,[0xb88658,0xa8744a,0xcc9761][n%3],x,y,z,.94,.325,.534)
+   // Flatten the weave around the packed earth, keeping rounded ends.
+   sack.geometry=sack.geometry.clone()
+   const a=sack.geometry.attributes.position
+   const soften=(v:number)=>Math.sign(v)*Math.pow(Math.abs(v*2),.56)*.5
+   for(let i=0;i<a.count;i++)a.setXYZ(i,soften(a.getX(i)),soften(a.getY(i)),soften(a.getZ(i)))
+   sack.geometry.computeVertexNormals()
+   cord(sacks,0x603520,[x-.369,y+.025,z+.253],[x+.369,y+.025,z+.253],.018)
+   for(let i=-3;i<=3;i++)
+     cord(sacks,0xf5c888,[x+i*.101,y+.067,z+.26],[x+i*.101+.029,y-.009,z+.26],.012)
+   for(const s of [-1,1]){
+     cord(sacks,0x663920,[x+.31*s,y-.1,z+.228],[x+.31*s,y+.11,z+.219],.022)
+     cord(sacks,0x663920,[x+.31*s,y+.11,z+.219],[x+.31*s,y+.145,z-.17],.023)
+   }
+ }
+ bake(sacks,false)
+ shaft(warningFlag,0x713021,0,1.5,0,.044,3.02)
+ shaft(warningFlag,0xd59b46,0,2.85,0,.082,.32)
+ shaft(warningFlag,0xbbd5db,0,3.18,0,.138,.47,.01,6)
+ for(let i=0;i<3;i++)shaft(warningFlag,0xe93013,0,2.54+i*.092,0,.094,.095)
+ bake(warningFlag,false,true)
+ for(let i=0;i<7;i++){
+   const p=new T.Group(),h=.39-i*.028
+   block(p,i%2?0xbf2211:0xe13a11,.125,0,0,.26,h,.035)
+   block(p,brass,.125,h*.37,.022,.26,.021,.013)
+   batch(p)
+   p.position.set(i?.25:0,i?-.016:2.61,0)
+   ;(ties.at(-1)??warningFlag).add(p);ties.push(p)
+ }
  const poles=[-6.5,-2.13,2.13,6.5].map(x=>{
    const o=new T.Group();o.position.set(x,0,-6);scene.add(o)
    shaft(o,0x81574c,0,2.15,0,.259,4.3,.734,8)
@@ -160,6 +197,13 @@ export function battlefield(renderer:T.WebGLRenderer){
    if(w&&Math.abs(renderer.domElement.width-w)>1)renderer.setSize(w,Math.round(w*9/16),false)
    const cutting=v.collapse>=0,broken=s>4||fall&&!cutting,duel=s===6,ending=s===7
    const sink=T.MathUtils.smoothstep(v.collapse,.44,1.45)
+   sacks.visible=path.west&&!broken;sacks.position.y=-sink*1.79
+   warningFlag.visible=path.east&&s===2
+   if(warningFlag.visible){
+     warningFlag.position.set(road(alert),1.42,3.62)
+     warningFlag.rotation.z=.11*Math.cos(t*5)
+     ties.forEach((f,i)=>{f.rotation.z=.133*Math.sin(t*7-i*.95);f.rotation.y=.29*Math.cos(t*6-i*.93)})
+   }
    wall.visible=!broken;wall.position.y=-sink*1.79;rubble.visible=broken||sink>.58
    effectsAt(t,v.collapse,v.burn,v.retreat,ending)
    const base=broken?.38:1.38
@@ -167,7 +211,7 @@ export function battlefield(renderer:T.WebGLRenderer){
    archer.root.visible=survivor.root.visible=false
    const x=road(lane)
    mo.root.visible=!duel&&(s!==4||dialog||cutting)
-   mo.root.position.set(dialog?-.84:x,base,broken?4.31:4.16)
+   mo.root.position.set(dialog?-.84:x,base,broken?4.31:path.west&&!dialog?4.63:4.16)
    mo.sprite.material.rotation=0
    // Mopan looks up to Chen only when he has reached eye level.
    const meeting=ending&&clock>=1.96
@@ -188,7 +232,7 @@ export function battlefield(renderer:T.WebGLRenderer){
    chen.root.visible=ending&&v.line>=5
    chen.pose(meeting?4:1,clock<1.5?1+Math.floor(clock*11)%8:Math.min(11,9+Math.floor((clock-1.5)*5)))
    chen.root.position.set(.91+Math.max(0,1.5-clock)*3.1,.38,4.35)
-   companions.forEach((a,i)=>{a.root.visible=team&&!duel&&!ending;a.root.position.set(i?4.82:-4.82,base,4.85);a.pose(i?1:2,0)})
+   companions.forEach((a,i)=>{a.root.visible=team&&!duel&&!ending;a.root.position.set(i?5.87:-5.87,base,4.6);a.pose(i?1:2,0)})
    const drop=(j:number)=>wire&(1<<j)?j===alert?T.MathUtils.smoothstep(v.impact,0,.76):1:0
    poles.forEach((p,i)=>{p.visible=s<=1;p.rotation.z=-1.46*drop(Math.min(i,2));p.rotation.x=i===3?1.47*drop(2):0;if(i===3)p.rotation.z=0})
    wires.forEach((o,i)=>{o.visible=s<=1;o.position.y=4.16-3.67*drop(i);o.rotation.z=.19*Math.sin(drop(i)*Math.PI)})

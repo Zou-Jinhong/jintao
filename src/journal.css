@@ -1,0 +1,48 @@
+#home .menu{top:12.5%}
+#home nav{gap:.53cqw}
+#home h2{margin-bottom:3.28cqw}
+#craft,#out,#binding button,#controls button:not(.primary),#wheels button{
+ font:1.4cqw/2.8cqw KaiTi,serif;background:#101f26e0;color:#ffe0a2;
+ border:1px solid #daa552b0;padding:0 1.35cqw;letter-spacing:.07em
+}
+#craft{position:absolute;top:13%;left:2.48%;font-size:1.25cqw}
+#journal{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;background:#0e131cd9;backdrop-filter:blur(.56cqw)}
+#volume{min-height:0;min-width:0;width:80%;height:84%;display:flex;flex-direction:column;background:linear-gradient(115deg,#223e40,#101a24 50%,#1c2029);
+ box-shadow:0 0 0 .27cqw #291b1b,0 0 0 .33cqw #dca565,0 1.6cqw 4cqw #060910;
+ border:1px solid #c99557;padding:2.4cqw 3cqw}
+#binding{display:flex;align-items:center;gap:1.2cqw;padding-bottom:1.7cqw;border-bottom:1px solid #dca56577}
+#binding strong{font:3.25cqw Ma,KaiTi;color:#ffe2a9;letter-spacing:.11em;margin-right:auto}
+#binding button{border-color:transparent;background:none}
+#binding [aria-pressed=true]{background:#883321;border-color:#edb461}
+#binding #shutBook{margin-left:3cqw;border-color:#dca56566}
+#entries{min-height:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-color:#96734b #100f17;scrollbar-width:thin;padding:1cqw 1cqw 0 0}
+#entries>*{touch-action:pan-y}
+#entries button,#entries div{display:flex;text-align:left;align-items:baseline;gap:1cqw;width:100%;padding:1cqw 1.2cqw;border-bottom:1px solid #eab76d36;font:1.35cqw/1.65 KaiTi,serif;color:#eedfcb}
+#entries button:not(:disabled):hover{transform:none;background:#be803722}
+#entries button:disabled{opacity:.42;cursor:default}
+#entries b{color:#f5cb8e;font-size:1.58cqw;min-width:17cqw}
+#entries p{font:1.2cqw KaiTi;color:#dcb886;margin:.97cqw 1.2cqw}
+#entries .resume{background:linear-gradient(90deg,#963920,#9d43256b 61%,transparent);font:2cqw Ma,KaiTi}
+#shop{text-align:center;background:linear-gradient(#0c0f19f0,transparent 26% 62%,#0b101bfc 94%),radial-gradient(ellipse,transparent 54%,#100e1b8f)}
+#out{position:absolute;left:3%;top:5%}
+#shop{cursor:pointer}
+#bench,#shopBottom{cursor:default}
+#bench{position:absolute;top:4%;width:100%;text-shadow:0 .16cqw .22cqw #120b0d}
+#benchTitle{font:2.52cqw Ma,KaiTi;color:#ffdf9e}
+#rule,#suggest{font:1.49cqw/2.4 KaiTi,serif;color:#fff0d1}
+#shopBottom{position:absolute;bottom:3.4%;width:100%}
+#wheels,#controls{display:flex;gap:2cqw;justify-content:center}
+#wheels{gap:8.84cqw}
+#wheels button{width:12cqw;line-height:3.41cqw;padding:0}
+#wheels button.aligned{color:#9bffed;background:#0a4140ed;border-color:#78f6dc}
+#controls button{height:3.62cqw;min-width:10cqw}
+#controls #complete{width:23cqw}
+#suggest{line-height:4.2cqw}
+#shop button:hover,#craft:hover{border-color:#fff2be;filter:brightness(1.4)}
+#entries .bookmark{padding:1.76cqw 1.1cqw}
+#entries .bookmark span{flex:1}
+#entries .bookmark button{white-space:nowrap;padding:.26cqw 1cqw;width:auto;background:#204041;border:1px solid #e7aa6b99}
+#entries .bookmark button:last-child{background:#703421}
+#binding{gap:.6cqw}
+#binding #shutBook{margin-left:1.22cqw}
+#entries button:focus-visible{outline-offset:-2px}

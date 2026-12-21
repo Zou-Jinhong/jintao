@@ -1,4 +1,8 @@
 import './style.css'
+import './journal.css'
+import {wall,checkpoint,loadPath,path,remember,type Point as Save} from './story'
+import {journal} from './journal'
+import {workshop} from './workshop'
 import {quality} from './lens'
 import {war} from './war'
 import './festival.css'
@@ -15,20 +19,20 @@ const keys=new Set<string>()
 let town:ReturnType<typeof festival>|undefined
 let inTown=false,inWar=false
 let battle:ReturnType<typeof war>|undefined
-function defend(leave=true,gift=false){
+function defend(leave=true,gift=false,p?:Save){
  closePanel();inTown=false;inWar=playing=true;phase='walk'
  home.hidden=hud.hidden=el('city').hidden=el('pad').hidden=true
  el('pause').hidden=false
  battle??=war(yard.renderer,title)
- battle.start(leave,gift)
+ battle.start(leave,gift,p?.at,p?.battle)
 }
-function enterCity(){
+function enterCity(at=1){
  closePanel()
  town??=festival(yard.renderer,yard.sand,defend,yard.homecoming)
  inTown=playing=true;phase='walk'
  home.hidden=hud.hidden=true;el('city').hidden=el('pause').hidden=false
  el('game').classList.remove('aiming')
- town.reset()
+ town.reset(at)
 }
 el('more').onclick=el('talk').onclick=()=>town?.interact()
 el('script').onclick=e=>{if(!(e.target instanceof HTMLButtonElement))town?.interact()}
@@ -71,11 +75,12 @@ function popup(title:string,text:string,...buttons:Action[]){
  back=buttons[0][1]
 }
 function guide(){
- popup('操作指南','<dl><dt>W A S D　方向键</dt><dd>在小院行走</dd><dt>按住鼠标右键</dt><dd>在朱框内拉弓，移鼠瞄准</dd><dt>松开右键或点左键</dt><dd>撒放，金点为预计落点</dd><dt>Shift　最长 4 秒</dt><dd>屏息，减轻准星晃动</dd><dt>R　／　Esc</dt><dd>重新训练　／　暂停</dd></dl><p>空格拉弓，方向键微调。触屏按住「拉弓」拖动，松手撒放。市城中按 E 调查，点击对白或按空格继续。</p>',['返回',playing?pause:closePanel])
+ popup('操作指南','<dl><dt>W A S D　方向键</dt><dd>在小院行走</dd><dt>按住鼠标右键</dt><dd>在朱框内拉弓，移鼠瞄准</dd><dt>松开右键或点左键</dt><dd>撒放，金点为预计落点</dd><dt>Shift　最长 4 秒</dt><dd>屏息，减轻准星晃动</dd><dt>R　／　Esc</dt><dd>重新训练　／　暂停</dd></dl><p>空格拉弓，方向键微调。触屏按住「拉弓」拖动，松手撒放。J 打开行记。小院可入算房，用 1、2、3 转轮。市城中按 E 调查，点击对白或按空格继续。</p>',['返回',playing?pause:closePanel])
 }
 el('how').onclick=guide
 el('about').onclick=()=>popup('关于作品','<p>改编自杨晚晴的小说《金桃》。</p><p>丰收庆典这天，莫潘还在阿了家的小院里练弓。距离、风向、拉力……算师要写满一卷算帛的事，她只需吐半口气。</p><p>本次试玩从小院练弓延伸至市城庆典、狮变、胡城去留和算城守卫战。<br>题字字体　马善政毛笔楷书（OFL）<br>封面　AI 生成插画　　音乐　「相见」变奏</p>',['返回',closePanel])
 function title(){
+ shut();el('book').hidden=true
  inWar=false;battle?.stop()
  inTown=false;score('yard');el('city').hidden=el('pad').hidden=true
  el('game').classList.remove('aiming')
@@ -102,49 +107,96 @@ function pause(){
  popup('暂停','<p style="text-align:center">阿了家小院　·　已射 '+scores.length+' 箭　共 '+total()+' 环</p>',['继续游戏',closePanel],['操作指南',guide],displayOption(),['返回标题',title])
 }
 el('pause').onclick=pause
-function start(){
+function start(saved:number[]=[]){
+ path.scores=saved.slice();checkpoint(0)
  inTown=false;score('yard');el('city').hidden=true
  joyX=joyY=0
- yard.reset();shot=0;scores=[];phase='walk';since=held=0;breath=4
+ yard.reset();shot=Math.min(saved.length,5);scores=saved.slice();phase='walk';since=held=0;breath=4
  el('flash').textContent='';hud.hidden=false;home.hidden=true;playing=true
  el('pause').hidden=false;closePanel();stats()
 }
-el('siege').onclick=el('chapter').onclick=el('play').onclick=async e=>{
- const skip=e.currentTarget===el('chapter'),direct=e.currentTarget===el('siege')
+el('siege').onclick=()=>launch(wall)
+el('chapter').onclick=()=>launch(1)
+el('play').onclick=()=>launch(0)
+async function launch(at:number,p?:Save){
  if(loading)return
  loading=true;el('play').textContent='入院中…'
  try{
    sound(!muted)
    if(!ready){yard=await createYard(canvas);ready=true}
-   if(direct)defend();else if(skip)enterCity();else start()
+   title();loadPath(p);el('book').hidden=false
+   if(at>=wall)defend(path.leave,path.gift,p)
+   else if(at>0)enterCity(at)
+   else{
+     start(path.scores)
+     if(scores.length===6){phase='land';yard.render(.01,time,lanes[shot],true,false,0);results()}
+   }
  }catch(e){
    console.error(e)
    popup('小院载入失败','<p>请用支持 WebGL 2 的新版 Chrome 或 Edge 打开，并确认浏览器已启用图形加速。</p>',['返回',title])
  }finally{el('play').textContent='开始游戏';loading=false}
 }
+const bookOpen=()=>!el('journal').hidden
+const shopOpen=()=>!el('shop').hidden
+function isolateJournal(active:boolean){
+ for(const panel of document.querySelectorAll<HTMLElement>('#game > :not(#journal)'))panel.inert=active
+}
+function shut(){
+ isolateJournal(false);el('journal').hidden=true;keys.clear()
+ ;(document.activeElement as HTMLElement)?.blur()
+}
+const show=journal(p=>launch(p.at,p),shut)
+function openBook(){
+ if(loading||shopOpen()||!dialog.hidden)return
+ if(bookOpen()){shut();return}
+ keys.clear();joyX=joyY=0
+ if(inWar)battle?.cancel()
+ if(phase==='draw'){phase='walk';held=0}
+ isolateJournal(true);show()
+}
+el('book').onclick=el('continue').onclick=openBook
+let desk:ReturnType<typeof workshop>|undefined
+function openShop(){
+ if(inTown||inWar||!playing||phase!=='walk'&&scores.length!==6)return
+ keys.clear();joyX=joyY=0;closePanel()
+ hud.hidden=el('pad').hidden=el('pause').hidden=el('book').hidden=true
+ el('shop').hidden=false
+ desk??=workshop(yard.renderer,()=>{
+   el('shop').hidden=true;hud.hidden=el('pause').hidden=el('book').hidden=false
+   yard.render(.01,time,lanes[shot],scores.length===6,false,0)
+   stats()
+   if(scores.length===6)results()
+   else if(path.trained)flash('直觉计算　·　瞄准更稳',2)
+ })
+ desk.start()
+}
+el('craft').onclick=openShop
 function stats(){
+ el('craft').textContent=path.trained?'直觉计算　·　再校弩':'入算房　·　校弩'
  el('arrows').textContent='第 '+Math.min(6,scores.length+1)+' / 6 箭'
  el('score').textContent=total()+' 环'
 }
 function ending(){
- popup('岁丰时泰','<p>“……桃儿姐姐！桃儿姐姐！”</p><p>莫潘放下长弰弓。翟嫂把她的头发盘成随云髻，插上银梅花步摇。楼下有位“大人物”在等她。</p><p>是伊嗣。他正对欢儿做鬼脸。</p><p>“你怎么来了？”<br>“去带你看狮子舞呀。”</p>',['去市城',enterCity],['再练一轮',start],['返回标题',title])
+ remember('欢儿','……桃儿姐姐！桃儿姐姐！')
+ remember('伊嗣','去带你看狮子舞呀。')
+ popup('岁丰时泰','<p>“……桃儿姐姐！桃儿姐姐！”</p><p>莫潘放下长弰弓。翟嫂把她的头发盘成随云髻，插上银梅花步摇。楼下有位“大人物”在等她。</p><p>是伊嗣。他正对欢儿做鬼脸。</p><p>“你怎么来了？”<br>“去带你看狮子舞呀。”</p>',['去市城',()=>enterCity()],['再练一轮',()=>start()],['返回标题',title])
 }
 function results(){
  const s=total()
  let best=s
  try{best=Math.max(Number(localStorage.getItem('jintao.best'))||0,s);localStorage.setItem('jintao.best',String(best))}catch{}
- popup('六箭 · '+s+' 环','<strong>本机最佳　'+best+' 环　／　满分 30 环</strong><div class="record">'+scores.map(n=>'<span>'+(n?n+' 环':'脱靶')+'</span>').join('')+'</div><p>'+(s>=25?'“好！”翟嫂和欢儿在身后叫好。莫潘回头，微微一笑。':s>=15?'再熟悉些，或许我就不用一遍遍地算了。':'风推着箭走。下次要把弓抬高一点，往风来的方向再偏几分。')+'</p>',['收弓赴约',ending],['再练一轮',start])
+ popup('六箭 · '+s+' 环','<strong>本机最佳　'+best+' 环　／　满分 30 环</strong><div class="record">'+scores.map(n=>'<span>'+(n?n+' 环':'脱靶')+'</span>').join('')+'</div><p>'+(s>=25?'“好！”翟嫂和欢儿在身后叫好。莫潘回头，微微一笑。':s>=15?'再熟悉些，或许我就不用一遍遍地算了。':'风推着箭走。下次要把弓抬高一点，往风来的方向再偏几分。')+'</p>',['收弓赴约',ending],['入算房',openShop],['再练一轮',()=>start()])
 }
 function flash(text:string,sec=1){el('flash').textContent=text;flashTime=time+sec}
 const origin=()=>({x:yard.pos.x,y:1.46,z:yard.pos.z})
 function calculate(){
  const stable=keys.has('Shift')&&breath>0
- const sway=(stable?.013:.085)+Math.min(.17,Math.max(0,held-4)*.045)
+ const sway=(path.trained?.52:1)*(stable?.013:.085)+Math.min(.17,Math.max(0,held-4)*.045)
  const x=lanes[shot]+dx+Math.sin(time*3)*sway
  const y=1.58+dy+Math.cos(time*3.67)*sway
  // Sight set for a level 10 m shot at medium draw.
- const path=flight(origin(),x,y+.56,power(held),wind)
- return {x,y,path}
+ const pathData=flight(origin(),x,y+.56,power(held),wind)
+ return {x,y,path:pathData}
 }
 function begin(touch=false){
  if(inTown||!playing||!dialog.hidden||phase!=='walk')return
@@ -165,7 +217,7 @@ function land(){
  const p=track.at(-1)!,x=p.x-lanes[shot],y=p.y-1.58
  const n=rings(Math.hypot(x,y))
  if(Math.hypot(x,y)>.96)yard.removeMiss()
- scores.push(n);phase='land';since=0
+ scores.push(n);path.scores=scores.slice();checkpoint(0);phase='land';since=0
  note(n?125:77,.2,.2,0,40)
  if(n>=4){note(660,.52,.067,.08);note(n===5?990:880,.8,.09,.2)}
  const dir=Math.abs(x)>Math.abs(y)?x>0?'偏右':'偏左':y>0?'偏高':'偏低'
@@ -174,10 +226,21 @@ function land(){
 }
 function restart(){
  if(phase==='draw')phase='walk'
- if(scores.length)popup('重新训练','<p>本轮成绩将清空，重新从第一箭开始。</p>',['继续本轮',closePanel],['重新训练',start])
+ if(scores.length)popup('重新训练','<p>本轮成绩将清空，重新从第一箭开始。</p>',['继续本轮',closePanel],['重新训练',()=>start()])
  else start()
 }
 window.addEventListener('keydown',e=>{
+ if(bookOpen()){
+   if(e.key==='Escape'||e.code==='KeyJ'){e.preventDefault();if(!e.repeat)shut()}
+   return
+ }
+ if(shopOpen()){
+   if(['Escape','1','2','3','r','R'].includes(e.key)){
+     e.preventDefault();if(!e.repeat)desk?.key(e.key)
+   }
+   return
+ }
+ if(e.code==='KeyJ'&&dialog.hidden&&!e.ctrlKey&&!e.metaKey){if(!e.repeat)openBook();return}
  if(e.key==='Escape'){if(!e.repeat){if(!dialog.hidden)back();else if(playing)pause()}return}
  if(!dialog.hidden)return
  if(!playing){if(e.key==='Enter'&&document.activeElement===document.body)el('play').click();return}
@@ -203,13 +266,14 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{
  const k=binding(e.code,e.key)
  keys.delete(k)
+ if(bookOpen()||shopOpen())return
  if(inWar){if(dialog.hidden)battle?.release(k);return}
  if(!inTown&&k===' ')loose()
 })
-window.onblur=()=>{keys.clear();if(playing&&dialog.hidden)pause()}
+window.onblur=()=>{keys.clear();if(playing&&dialog.hidden&&!shopOpen()&&!bookOpen())pause()}
 canvas.oncontextmenu=e=>e.preventDefault()
 function down(e:PointerEvent){
- if(inTown||inWar)return
+ if(inTown||inWar||shopOpen()||bookOpen())return
  if(e.button!==0&&e.button!==2)return
  if(e.pointerType!=='mouse')e.preventDefault()
  if(phase==='draw'){if(e.button===0)loose();return}
@@ -287,6 +351,7 @@ function update(dt:number){
  const a=near()
  el('game').classList.toggle('aiming',active)
  el('sight').hidden=!active||held<.34;el('marker').hidden=!walk
+ el('craft').hidden=!walk
  el('draw').hidden=!walk&&!active
  el('draw').textContent=walk&&a?'查看':active?'松手':'拉弓'
  el('pad').hidden=!walk
@@ -309,7 +374,10 @@ function update(dt:number){
 let last=performance.now()
 function frame(now:number){
  const dt=Math.min(.15,(now-last)/1000);last=now
- if(playing&&dialog.hidden)update(dt)
+ if(playing&&dialog.hidden&&!bookOpen()){
+   if(shopOpen())desk!.render(dt)
+   else update(dt)
+ }
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
