@@ -36,10 +36,10 @@ export function district(sand:T.Texture){
     a.sprite.renderOrder=4
  }
  scene.add(thread)
- function animate(t:number,parade:number,flight:number,alarm:boolean,gate:boolean,close:boolean){
+ function animate(t:number,parade:number,flight:number,alarm:boolean,gate:boolean,close:boolean,price:number){
    rays.visible=!alarm&&!gate
    mana.root.visible=gate
-   reveal(hero.root.position.x,hero.root.position.z)
+   reveal(hero.root.position.x,hero.root.position.z,price,price>=0)
    const runningAway=alarm&&!gate&&flight<0
    ground.material.color.set(gate?0xc49797:0xffffff)
    const running=flight>=0
@@ -66,7 +66,7 @@ export function district(sand:T.Texture){
      if(i===3||i===4){x=k*8.45;z=-16;direction=k>0?1:2;frame=0}
      if(i>=43){x=k*(7.92+i%3*.58);z=-9.56-i%5*.965;direction=k>0?1:2;frame=0}
      if(i>=5&&i<43){
-       if(Math.abs(z-23)<.74)x=k*2.4
+       if(Math.abs(z-23)<1.38)x=k*1.91
        if(k<0&&Math.abs(z-15.3)<2.25)x=patrol?-1.82:-3.02
        if(k>0&&Math.abs(z-4.6)<2.04)x=patrol?1.74:3.11
        if(i===8||i===11){x=k*12.52;z=8.52;direction=k>0?1:2;frame=0}
@@ -92,13 +92,14 @@ export function district(sand:T.Texture){
      const nearby=close&&z>hero.root.position.z-1.6
      const center=(hero.root.position.x+prince.root.position.x)*.5
      const between=close&&z>hero.root.position.z-4.2&&Math.abs(x-center)<1.48
-     const hidden=between||nearby&&(separation<2.37||z>hero.root.position.z+1.02)
+     const hidden=price>=0||between||nearby&&(separation<2.37||z>hero.root.position.z+1.02)
      if(hidden&&i!==0){a.root.visible=false;return}
      a.sprite.material.opacity=show||gate||i===0&&!running||close?1:T.MathUtils.smoothstep(separation,.28,1.28)
      a.root.position.set(x,.08,z)
      a.sprite.material.color.set(alarm?0xffdecc:0xf5f3ef)
      const idle=frame===0&&!gate&&i>=5&&i%9!==1&&(t+seed)%(3.1+.22*(i%5))<.16
-     a.pose(direction,idle?9:frame)
+     if(i===0&&!running&&!gate&&!runningAway)a.pose(direction,frame,{t,action:'dance'})
+     else a.pose(direction,idle?9:frame)
      if(i===0&&!running&&!gate&&!runningAway)a.root.position.y+=Math.abs(Math.sin(t*4))*.23
    })
    lions.forEach((l,i)=>{
@@ -122,5 +123,5 @@ export function district(sand:T.Texture){
      thread.scale.y=d.length();thread.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())
    }
  }
- return {scene,animate,hero,prince}
+ return {scene,animate,hero,prince,mana}
 }

@@ -1,3 +1,4 @@
+import {garden} from './props'
 import {skylight} from './light'
 import {film} from './lens'
 import * as T from 'three'
@@ -34,6 +35,7 @@ export async function createYard(canvas:HTMLCanvasElement){
  const soil=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshLambertMaterial({map:sand}))
  soil.rotation.x=-Math.PI/2;soil.receiveShadow=true
  scene.add(soil)
+ const breeze=garden(scene)
  const rays=skylight(scene,[[-3.6,3.9,3.41,8],[2,-1.7,4.9,10],[5,3.8,2.5,11]])
  const sun=new T.DirectionalLight(0xffe5bd,2.4)
  sun.castShadow=true;sun.position.set(-12,14,6)
@@ -61,16 +63,18 @@ export async function createYard(canvas:HTMLCanvasElement){
  const pos=hero.position
  const family=new T.Group()
  family.visible=false;scene.add(family)
- const yi=actor('prince','#efba61',2.38),mother=actor('woman','#914245'),child=actor('local','#5c8394',1.38)
+ const yi=actor('prince','#efba61',2.38),mother=actor('mother','#914245'),child=actor('child','#5c8394',1.38)
  family.add(yi.root,mother.root,child.root)
  yi.root.position.set(2.72,.075,3.5);yi.pose(1,0)
  mother.root.position.set(-1.44,.075,3.15);mother.pose(2,0)
  child.root.position.set(-.49,.075,3.6);child.pose(2,0)
- function homecoming(gift=false,t=0){
+ const steady=matchMedia('(prefers-reduced-motion: reduce)')
+ function homecoming(gift=false,t=0,who='',age=0,leaving=false){
+   breeze(t)
    yi.carry(gift)
-   yi.pose(1,(t+1.12)%4.2<.16?9:0)
-   mother.pose(2,t%3.75<.16?9:0)
-   child.pose(2,(t+2.5)%3.4<.16?9:0)
+   yi.pose(1,0,{t,age,talking:who==='伊嗣',action:who==='伊嗣'?'reach':'lower',grief:true})
+   mother.pose(2,0,{t,age,talking:who==='翟嫂',action:'heart',grief:true})
+   child.pose(2,0,{t,age,action:'reach',grief:true})
    if(!family.visible){
      reset();family.visible=true;rays.visible=false
      hero.visible=true;hero.position.set(.88,.075,3.66);player.pose(1,0)
@@ -79,7 +83,17 @@ export async function createYard(canvas:HTMLCanvasElement){
      scene.fog=new T.FogExp2(0x964943,.047)
      camera.position.set(.55,4.32,12.6);camera.lookAt(.55,.54,4.84)
    }
-   film(renderer,scene,camera,7,10.4,6,1)
+   const familyLine=who==='翟嫂'||leaving&&who==='莫潘'
+   yi.root.visible=!familyLine
+   child.root.position.x=familyLine&&leaving?-.13:-.49
+   const appeal=who==='伊嗣'
+   player.pose(appeal?2:1,0,{t,age,talking:who==='莫潘',action:familyLine?(leaving?'kneel':'lower'):'idle',grief:true})
+   const push=steady.matches?0:T.MathUtils.smoothstep(age,0,3.1)
+   const center=appeal?1.7:familyLine?-.58:.54
+   const d=appeal?5.18:familyLine?5.61:7.97
+   camera.position.set(center+(appeal?-.65:.37),familyLine?2.08:appeal?2.23:3.14,3.4+d-.32*push)
+   camera.lookAt(center,familyLine?.88:appeal?.99:.68,3.51)
+   film(renderer,scene,camera,d-1.08,d+1.2,4.1,1)
    renderer.shadowMap.autoUpdate=false
  }
 
@@ -99,6 +113,7 @@ export async function createYard(canvas:HTMLCanvasElement){
    return [(v.x+1)*50,(1-v.y)*50]
  }
  function render(dt:number,time:number,target:number,zoom:boolean,drawing:boolean,held:number){
+    breeze(time)
     animateBow(held,drawing,time)
     rays.visible=!zoom
     const w=Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.7,2048/canvas.clientWidth))
@@ -111,7 +126,7 @@ export async function createYard(canvas:HTMLCanvasElement){
     if(zoom&&(!drawing||held>.26)){eye.set(target,1.75,-.22);temp.set(target,1.58,-4.97)}
     camera.position.lerp(eye,t);focus.lerp(temp,t);camera.lookAt(focus)
     camera.updateMatrixWorld()
-    player.pose(drawing?3:gait.face,drawing?(held<.1?9:10):gait.frame)
+    if(hero.visible)player.pose(drawing?7:gait.face,drawing?0:gait.frame,{t:time,cycle:gait.cycle,age:held,action:drawing?'draw':'idle',amount:Math.min(1,held/.29)})
     for(let i=0;i<petals.count;i++){
       tmp.position.set((i*23.49+time*.71)%20-10,7-(time*.51+i*.67)%7,(i*37.24+time*.3)%15-8)
       tmp.scale.set(1.26,.68,1);tmp.rotation.set(i+time,2*i+time*1.8,time+i*.27)

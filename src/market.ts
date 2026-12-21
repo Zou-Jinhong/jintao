@@ -1,3 +1,4 @@
+import {mat,merchant,produce} from './props'
 import {paving,barricade,cart,banners,arch,jar} from './craft'
 import * as T from 'three'
 import {bake,part,oval,lantern,cord,shaft,rim,dark,cream,gold,wood,red,tile} from './scenery'
@@ -101,6 +102,7 @@ function shop(g:T.Group,sign:number,x:number,z:number,n:number){
  for(let j=0;j<6;j++){
    const zz=z-1.45+j*.57
    if(n===3&&sign===1){
+     if(j>=3)continue
      const angle=.19*Math.sin(j*9)
      part(g,0xc4ddce,x-sign*2,1.18,zz,.7,.09,.13).rotation.y=angle
      part(g,gold,x-sign*1.6,1.17,zz,.13,.14,.26)
@@ -113,15 +115,21 @@ function shop(g:T.Group,sign:number,x:number,z:number,n:number){
      const dye=[0xca3622,0xf5ac3f,0x216963][j%3]
      for(let r=0;r<3;r++)part(g,dye,x-sign*1.91,1.17+r*.16,zz,.89,.14,.51)
      part(g,gold,x-sign*1.91,1.4,zz,.14,.46,.53)
+     for(let row=0;row<3;row++){
+       const u=1.156+row*.16
+       part(g,dark,x-sign*2.362,u,zz,.021,.032,.466)
+       for(let j=-1;j<=1;j++)part(g,cream,x-sign*2.368,u+.048,zz+j*.166,.032,.039,.039).rotation.x=.785
+     }
    }else{
-     part(g,[0xe4842f,0xd84922,0xf4bc5f,0x798837][(j+n)%4],x-sign*1.91,1.26,zz,.53,.52,.56,true)
-     part(g,0x693239,x-sign*1.45,1.35,zz,.38,.64,.41,true)
+     produce(g,x-sign*1.96,1.062,zz,j+n,n===1&&sign>0||n===6&&sign<0)
    }
  }
 }
 
 export function market(scene:T.Scene){
  const g=new T.Group();scene.add(g,carpet());paving(scene)
+ const calculator=merchant(scene)
+ mat(g,-6.23,15.05)
  const wings:T.Group[]=[]
  for(const k of [-1,1]){
    const wing=new T.Group()
@@ -200,7 +208,8 @@ export function market(scene:T.Scene){
  }
  arch(g)
  bake(g)
- return (x:number,z:number)=>{
+ return (x:number,z:number,age:number,active:boolean)=>{
+   calculator(age,active)
    wings.forEach((wing,i)=>wing.visible=z>12.72||z<4.35||x*(i?1:-1)<5.76)
  }
 }

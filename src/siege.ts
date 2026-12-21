@@ -260,9 +260,9 @@ export function effects(scene:T.Scene){
  const geo=new T.PlaneGeometry(1.87,3.28,6,10)
  const banner=new T.Mesh(geo,new T.MeshBasicMaterial({map,side:T.DoubleSide}));mast.add(banner);banner.position.y=4.67
  const light=new T.PointLight(0xff8137,0,11);scene.add(light)
- const blocks=Array.from({length:27},(_,i)=>part(scene,[0xa46850,0x6d4240,0xd1946d][i%3],0,0,0,.77,.53,.59))
+ const blocks=Array.from({length:27},(_,i)=>part(scene,[0xa46850,0x6d4240,0xd1946d][i%3],0,0,0,.35+i%4*.11,.19+i%5*.069,.28+i%3*.11,i%3!==0))
  const dust=Array.from({length:21},()=>{
-    const d=new T.Mesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xd69c72,transparent:true,depthWrite:false}))
+    const d=new T.Mesh(new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial({color:0xd69c72,transparent:true,depthWrite:false}))
     scene.add(d);return d
  })
  return (t:number,collapse:number,burn:number,retreat:number,end:boolean)=>{
@@ -289,7 +289,7 @@ export function effects(scene:T.Scene){
       d.visible=collapse>=0&&u>0&&u<1
       if(!d.visible)return
       d.position.set(sin(i*7)*4.6,1.13+u*(1.8+i%4),3.43+1.89*cos(i*3))
-      d.scale.setScalar(.29+u*2.76);d.material.opacity=sin(u*PI)*.47
+      d.scale.setScalar(.29+u*2.76);d.material.opacity=sin(u*PI)*.28
     })
  }
 }

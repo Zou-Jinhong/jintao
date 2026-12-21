@@ -41,7 +41,13 @@ fs.mkdirSync('.work',{recursive:true})
      if(!verifyRetry)throw Error('lost unexpectedly')
      verifyRetry=false;await key('e');continue
    }
-   if(f==='read'){if(s===4&&head==='安铁牛')await snap(seen.has('4cut')?'farewell':'beforefall')
+   if(f==='read'){
+     if(s===1&&head==='安铁牛'&&!seen.has('prayer')){seen.add('prayer');await p.waitForTimeout(820);await snap('prayer')}
+     if(s===4&&seen.has('4cut')&&!seen.has('blue')){seen.add('blue');await p.waitForTimeout(500);await snap('blue')}
+     if(s===4&&head==='莫潘 · 心声'&&seen.has('farewell-line')){await p.waitForTimeout(740);await snap('closed');seen.delete('farewell-line')}
+     if(s===4&&head==='安铁牛'&&seen.has('4cut'))seen.add('farewell-line')
+     if(s===7&&head==='凉州'){await p.waitForTimeout(810);await snap('silent')}
+     if(s===4&&head==='安铁牛')await snap(seen.has('4cut')?'farewell':'beforefall')
      if(head==='陈持弓'){await p.waitForTimeout(2200);await snap('chen')};await key('e')}
    if(f==='deploy')await key(c.includes('左路')?'3':c.includes('中路')?'2':'1')
    if(f==='fight'){

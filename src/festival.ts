@@ -6,12 +6,12 @@ import {district} from './district'
 import {Companion,streetClear} from './companion'
 import {Gait} from './motion'
 import {clamp} from './physics'
-import {festivalBeat,score} from './music'
+import {festivalBeat,note,score} from './music'
 
 type Line=[string,string]
 const by=(id:string)=>document.getElementById(id)!
-export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:boolean,gift:boolean)=>void,returnHome:(gift:boolean,t:number)=>void){
- const {scene,hero,prince,animate}=district(sand)
+export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:boolean,gift:boolean)=>void,returnHome:(gift:boolean,t:number,speaker:string,age:number,parting:boolean)=>void){
+ const {scene,hero,prince,animate,mana}=district(sand)
  const camera=new T.PerspectiveCamera(38,16/9,.1,75)
  const leadCamera=new T.PerspectiveCamera(38,16/9,.1,75)
  const steady=matchMedia('(prefers-reduced-motion: reduce)')
@@ -22,6 +22,7 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
  const script=by('script'),action=by('talk'),caption=by('caption'),guide=by('objective')
  let mode:'street'|'parade'|'alarm'|'run'|'gate'='street'
  let timer=0,t=0,stage=0,breath=100,gift=false,homecoming=false,beat=-1
+ let leaving=false
  let after=()=>{},lines:Line[]=[],read=-1
  const points=[
    {x:2.4,z:21.62,name:'街口的拒马'},
@@ -56,7 +57,7 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
    }
  }
  function reset(at=1){
-   atCounter=false;offering=false;hero.root.visible=prince.root.visible=true;prince.carry(false);stage=t=timer=0;homecoming=false;mode='street';beat=-1;gift=false;gait.reset();escort.reset()
+   leaving=false;atCounter=false;offering=false;hero.root.visible=prince.root.visible=true;prince.carry(false);stage=t=timer=0;homecoming=false;mode='street';beat=-1;gift=false;gait.reset();escort.reset()
    pos.set(0,.08,25.65);friend.set(1.2,.08,25.12)
    camera.position.set(0,6.2,35.7)
    score('street');renderer.shadowMap.needsUpdate=true
@@ -103,7 +104,9 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
       ['伊嗣','鼓声都没响呢，还早还早。'],
       ['莫潘 · 心声','可鼓声早就填满了我的耳朵。我看着他跟着拍子敲桌面，忽然有些心痛。']
     ],nextStage);break
-    case 2:atCounter=true;say([
+    case 2:atCounter=true
+     for(const [i,f] of [360,546,415,657].entries())note(f,.127,.048,.24+.207*i,102)
+     say([
       ['市城 · 武具摊','汉语、粟特语、突厥语。摊主换了三种话招呼客人，算机咔嗒一响，吞进了一截帛。'],
       ['莫潘 · 心声','那柄大马士革匕首，连鞘上的花纹都同我的一样。乌玛依曾说，暴力有时也是一种慈悲。如今她就在城外。'],
       ['伊嗣','怎么，看上什么好东西了？']
@@ -145,7 +148,7 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
    ]))
  }
  function finish(leave:boolean){
-   path.leave=leave
+   path.leave=leave;leaving=true
    const alone:Line[]=[
      ['莫潘','我会平安回来的。'],
      ['胡城门','我摸了摸欢儿的脸。再走到城边时，成排的士兵已经披挂齐整，谁也没有要出城的意思。'],
@@ -161,7 +164,11 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
    ]
    say(leave?alone:stay,()=>defend(leave,gift))
  }
- function lane(){return mode==='street'&&Math.abs(pos.x)>10.86&&pos.z>7&&pos.z<12.63}
+ function lane(){
+   // A cart blocks passage, but its handler can be addressed from either end.
+   const x=Math.abs(pos.x),depth=Math.abs(pos.z-9.85)
+   return mode==='street'&&pos.z>7&&pos.z<12.63&&(x>10.86||x>6.6&&depth<1.66)
+ }
  function interact(){
    if(read!==-1){if(!by('more').hidden)advance();return}
    if(lane()){
@@ -200,10 +207,13 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
    if(!speaking||mode==='parade'||mode==='alarm')timer+=dt
    const run=mode==='run',show=mode==='parade'||mode==='alarm',panic=mode==='alarm'||run||mode==='gate'
    by('city').classList.toggle('alarm',panic)
-   if(homecoming){
+   const who=speaking?lines[read][0]:''
+   const pause=t-spokenAt
+   const parting=leaving&&mode==='gate'&&read>=(path.leave?1:3)
+   if(homecoming&&!parting){
      by('districtName').textContent='阿了家小院'
      by('destination').hidden=guide.hidden=action.hidden=caption.hidden=by('pad').hidden=true
-     returnHome(gift,t)
+     returnHome(gift,t,who,pause,leaving)
      return
    }
    const s=target()
@@ -258,22 +268,55 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
      return
    }
    const right=friend.x>pos.x
-   const pause=t-spokenAt
-   const bowed=speaking&&mode==='street'&&!lane()&&stage===0&&read===2
+   const street=mode==='street'&&!lane()
+   const bowed=street&&stage===0&&read===2
    const received=gift&&(!offering||read>0)
    prince.carry(received)
    if(script.dataset.dagger!==String(received))script.dataset.dagger=String(received)
    const presenting=offering&&read===0
-   const heroRest=presenting?10:bowed?11:t%4.3<.135?9:0
-   const princeRest=offering?(read===0?10:11):(t+1.14)%3.63<.155?9:0
-   const listen=mode==='street'&&stage===1&&speaking&&!lane()&&read>=3&&read<=4
-   hero.pose(speaking?right?2:1:show?3:gait.face,speaking?heroRest:show?0:gait.frame||heroRest)
-   if(mode==='street')prince.pose(listen?6:escort.gait.face,escort.gait.frame||princeRest)
-   else prince.pose(speaking?right?1:2:run?0:3,run&&!speaking?1+Math.floor(timer*11)%8:princeRest)
+   hero.sprite.renderOrder=presenting?5:4
+   const listen=street&&stage===1&&speaking&&read>=3&&read<=4
+   const alarm=mode==='alarm'&&speaking
+   const gateScene=mode==='gate'
+   const regret=street&&stage===1&&(read===1||read===2)
+   const opening=street&&stage===0&&lines.length===4
+   const withdraw=street&&stage===2&&!atCounter&&!offering&&speaking
+   const headDown=bowed&&opening||gateScene&&read===2||who==='莫潘 · 心声'&&!offering&&read===7
+   const towards=right?2:1
+   const ready=steady.matches?1:T.MathUtils.smoothstep(pause,0,.56)
+   const speakingMo=who==='莫潘'&&!by('more').hidden&&!(opening&&read===2)&&!(stage===0&&read===0&&lines.length===7)
+   hero.pose(speaking?listen?6:alarm?5:towards:show?3:gait.face,speaking||show?0:gait.frame,{
+     t,age:pause,cycle:gait.cycle,talking:speakingMo,grief:panic||regret,run,
+     action:presenting?'give':withdraw?'tug':headDown?'lower':alarm?'reach':speakingMo&&street?'heart':gateScene&&read===0?'heart':'idle',
+     amount:presenting||withdraw?ready:undefined
+   })
+   if(mode==='street'&&escort.gait.moving)prince.pose(escort.gait.face,escort.gait.frame,{t,cycle:escort.gait.cycle})
+   else prince.pose(listen?6:alarm?4:gateScene&&!parting&&read===4?3:speaking?right?1:2:run?0:3,run&&!speaking?1+Math.floor(timer*14)%8:0,{
+     t,age:pause,cycle:run?(timer*1.84)%1:0,talking:who==='伊嗣'&&!(gateScene&&read===8),grief:panic||regret,run,
+     action:presenting?'take':offering||regret&&read===2||gateScene&&read===8?'lower':
+       alarm||withdraw?'reach':listen?'point':opening&&read===1?'shy':who==='伊嗣'&&street?'heart':'idle',
+     amount:presenting?T.MathUtils.smoothstep(pause,.24,.74):undefined
+   })
    guide.textContent=message;guide.hidden=!message
    const detailCart=lane()&&speaking&&read===0&&!by('more').hidden
    const close=speaking&&mode==='street'&&!lane()
-   animate(t,show?timer:-1,run?timer:-1,panic,mode==='gate',close)
+   const paying=atCounter&&speaking&&read===0
+   animate(t,show?timer:-1,run?timer:-1,panic,mode==='gate',close,paying?pause:-1)
+   if(paying){
+     by('destination').hidden=true
+     hero.root.visible=prince.root.visible=false
+     const drift=steady.matches?0:T.MathUtils.smoothstep(pause,.13,2.92)
+     leadCamera.position.set(6.19+.26*drift,2.27,6.46+.09*drift)
+     leadCamera.lookAt(7.92,1.16,4.99)
+     film(renderer,scene,leadCamera,1.78,2.48,1.43)
+     return
+   }
+   if(gateScene){
+     mana.root.visible=parting||read>=5
+     mana.root.position.x=-1.65-(read===5&&!parting?1-ready:0)
+     mana.pose(2,!parting&&read===5&&ready<1?1+Math.floor(ready*8):0,{t,age:pause,talking:who==='玛纳',action:who==='玛纳'?'heart':'idle'})
+     if(parting&&path.leave)prince.root.visible=false
+   }
    const look=close&&listen?-6.23:(pos.x+friend.x)*.5
    const x=show?0:speaking?look:pos.x*.83
    const z=show?-11.95:pos.z+(run?1.42:lane()?.32:close?.46:speaking?1.15:-.84)
@@ -301,7 +344,31 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
    }
    const detail=mode==='parade'&&timer>=1.88&&timer<3.92&&!steady.matches
    if(show)caption.dataset.shot=detail?'lead':'group'
-   hero.root.visible=prince.root.visible=!detail
+   hero.root.visible=!detail
+   prince.root.visible=!detail&&!(parting&&path.leave)
+   const dolly=steady.matches?0:T.MathUtils.smoothstep(pause,0,3.8)
+   // A reverse angle stays on the same side of the pair's eye line.
+   if(listen&&read===4){
+     hero.root.visible=prince.root.visible=false
+     leadCamera.position.set(-4.84-.53*dolly,2.25,20.38)
+     leadCamera.lookAt(-6.23,.86,15.05)
+     film(renderer,scene,leadCamera,4.87,5.82,3.88)
+     return
+   }
+   if((close&&!listen&&Math.abs(friend.x-pos.x)<2.28)||alarm||gateScene){
+     const wide=gateScene&&!parting&&(read===0||read===4)
+     const intimate=offering||regret||opening&&read===1||gateScene&&read===8
+     const principal=who==='伊嗣'?friend.x:who==='玛纳'?-1.65:pos.x
+     const mid=gateScene?(parting&&path.leave?-.88:0):(pos.x+friend.x)*.5
+     const center=wide?0:mid+(principal-mid)*(offering?.09:intimate?.36:.14)
+     const z0=(pos.z+friend.z)/2
+     const yaw=offering?-.33:(principal>=mid?-1:1)*(intimate?.91:.45)
+     const range=wide?8.8:gateScene?5.76:alarm?5.17:intimate?4.82:5.91
+     leadCamera.position.set(center+yaw,wide?4.67:intimate?1.85:2.46,z0+range-.34*dolly)
+     leadCamera.lookAt(center,wide?.75:intimate?1.12:.81,z0)
+     film(renderer,scene,leadCamera,range-.94,range+1,3.9,panic?1:0)
+     return
+   }
    if(detail){
      const u=T.MathUtils.smoothstep(timer,1.88,3.92)
      const z=-17.22+Math.min(4.38,timer*1.14)

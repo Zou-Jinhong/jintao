@@ -34,7 +34,7 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
  const field=battlefield(renderer),panel=el('war'),page=el('warPage'),orders=el('orders'),options=el('roads')
  let stage=0,phase:Phase='read',lines:Line[]=[],line=0,next=()=>{}
  let team=false,gift=false,shield=0,hp=4,lane=1,round=0,hits=0,wire=0,energy=6,fallen=false,side=false
- let t=0,clock=0,elapsed=0,range=0,act=0,damage=0,feedback=0,delay=0,cool=0,breath=4
+ let spokenAt=0,t=0,clock=0,elapsed=0,range=0,act=0,damage=0,feedback=0,delay=0,cool=0,breath=4
  let attack=false,recognized=false,collapsed=false,retreatAt=-1,fireAt=-1,downAt=-1
  let draft:number[]=[],anchor={hp,shield},mark={x:50,y:50},cursor={x:50,y:50},held=false,slow=false,loading=0
  const buttons=Array.from(options.querySelectorAll('button'))
@@ -60,6 +60,7 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
    phase='read';held=false;lines=list;next=done;line=0;data();showLine()
  }
  function showLine(){
+   spokenAt=t
    remember(...lines[line])
    el('who').textContent=lines[line][0];el('words').textContent=lines[line][1]
    el('turn').textContent=phase==='lost'?'重试本段　▸':'继续　▸'
@@ -273,7 +274,7 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
    }else if(stage===7&&line>=5)clock+=dt
    if(!orders.hidden)refresh()
    const dialog=phase==='read'||phase==='lost'||phase==='end'
-   mark=field.render({stage,t,clock,lane,alert:target(),range,act,team,fall:collapsed,wire,damage,dialog,side,fallen,retreat:retreatAt<0?-1:t-retreatAt,burn:fireAt<0?-1:t-fireAt,deploy:draft,loss:stage===4&&collapsed&&phase==='read',
+   mark=field.render({stage,t,dt,age:t-spokenAt,speaker:dialog?lines[line]?.[0]??"":"",clock,lane,alert:target(),range,act,team,fall:collapsed,wire,damage,dialog,side,fallen,retreat:retreatAt<0?-1:t-retreatAt,burn:fireAt<0?-1:t-fireAt,deploy:draft,loss:stage===4&&collapsed&&phase==='read',
      attack:attack&&stage===4&&delay>0,impact:delay>0?clamp(1-delay/.86,0,1):0,collapse:phase==='cut'?clock:-1,line,down:downAt<0?0:clamp((t-downAt)*1.6,0,1)})
    if(aim()){
      const set=(id:string,p:{x:number,y:number})=>{const s=el(id).style;s.left=p.x+'%';s.top=p.y+'%'}
