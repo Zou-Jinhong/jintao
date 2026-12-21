@@ -92,11 +92,11 @@ export function invitation(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Persp
      const walk=p>0&&p<1
      const turn=line===0?0:line===1?age:2
      archer.root.position.set(.88,.07,4.38)
-     archer.pose(turn<.19?6:turn<.42?1:4,0,{t,age,talking:line===3,action:'unstring',amount:smooth(turn,.13,.89)})
+     archer.pose(turn<.19?6:turn<.42?1:4,0,{t,age,talking:line===3,mood:line===3?'shocked':line?'smile':'resolve',action:'unstring',amount:smooth(turn,.13,.89)})
      const x=-3.05+1.95*p,z=3.58+.71*p
      mother.root.position.set(x,.07,z)
      child.root.position.set(x+.72,.07,z+.12)
-     mother.pose(5,walk?1:0,{t,age,cycle:p,action:line<=2?'lead':'heart',talking:who==='翟嫂'})
+     mother.pose(5,walk?1:0,{t,age,cycle:p,mood:'smile',action:line<=2?'lead':'heart',talking:who==='翟嫂'})
      child.pose(5,walk?1:0,{t,age,cycle:p*1.55,action:line===1?'reach':'idle',talking:line===1})
      if(!line)focus(.88,.94,4.38,4.86,-.54)
      else focus(-.12-(1-p)*.97,.76,4.26,5.52,.42)
@@ -115,7 +115,7 @@ export function invitation(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Persp
    child.pose(aside>0&&aside<1?1:5,aside>0&&aside<1?1:0,{t,age,cycle:aside*.87,action:laugh?'laugh':'idle',talking:line===8})
    yi.root.position.set(2.72,.075,3.5)
    yi.pose(tease?4:line===9&&age<.8?0:4,0,{t,age,talking:who==='伊嗣'&&!tease,
-     action:tease?'tease':line===11?'reach':line===14?'heart':'idle',
+     mood:line===9&&age<1?'shocked':'smile',action:tease?'tease':line===11?'reach':line===14?'heart':'idle',
      amount:tease?(line===8?smooth(age,0,.39):1-smooth(age,0,.42)):smooth(age,0,.72)})
    const step=arriving*4
    if(line===9&&Math.floor(4*smooth(age-dt,.1,1.53))<Math.floor(step)){
@@ -125,7 +125,7 @@ export function invitation(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Persp
    mo.root.position.set(.59+.13*arriving+walk*.62,.075+.171*(4-drop),2.09+arriving*1.39+.46*walk)
    const walking=arriving>0&&arriving<1||walk>0&&walk<1
    mo.pose(group?4:line===9?0:5,walking?1:0,{t,age,cycle:arriving*1.96+walk*.41,
-     talking:who==='莫潘',action:line===15||line===9&&!walking?'shy':group?'heart':'idle'})
+     talking:who==='莫潘',mood:line===10?'resolve':group?'worry':'bashful',action:line===15||line===9&&!walking?'shy':group?'heart':'idle'})
    if(line===8)focus(.62,.75,3.6,5.76,-.32)
    else if(line===9)focus(.68,.81+.27*(1-arriving),3.55,5.87,.28)
    else if(group)focus(.42,.72,3.63,5.98,.41)

@@ -2,6 +2,7 @@ import {bazaar,petals} from './bazaar'
 import {skylight} from './light'
 import * as T from 'three'
 import {actor} from './actors'
+import {leaders} from './leaders'
 import {lion} from './lion'
 import {market} from './market'
 const pi=Math.PI
@@ -27,6 +28,7 @@ export function district(sand:T.Texture){
     scene.add(a.root)
     return a
  })
+ const guide=leaders(scene)
  const lions=[0,1,2,3,4].map(lion)
  for(const l of lions)scene.add(l.root)
  const thread=new T.Mesh(new T.CylinderGeometry(.043,.043,1,6),new T.MeshBasicMaterial({color:0xffed94,depthTest:false,transparent:true}))
@@ -36,7 +38,7 @@ export function district(sand:T.Texture){
     a.sprite.renderOrder=4
  }
  scene.add(thread)
- function animate(t:number,parade:number,flight:number,alarm:boolean,gate:boolean,close:boolean,price:number){
+ function animate(t:number,parade:number,flight:number,alarm:boolean,gate:boolean,close:boolean,price:number,detail=false){
    rays.visible=!alarm&&!gate
    mana.root.visible=gate
    reveal(hero.root.position.x,hero.root.position.z,price,price>=0)
@@ -102,6 +104,7 @@ export function district(sand:T.Texture){
      else a.pose(direction,idle?9:frame)
      if(i===0&&!running&&!gate&&!runningAway)a.root.position.y+=Math.abs(Math.sin(t*4))*.23
    })
+   guide(parade,show,alarm,detail)
    lions.forEach((l,i)=>{
      l.root.visible=!gate
      const u=alarm?5.3+(running?flight+1.95:parade):Math.max(parade,0)
@@ -112,7 +115,14 @@ export function district(sand:T.Texture){
      l.root.position.z=-17.22+Math.min(4.38,u*1.14)-Math.abs(d)*.78+(alarm?Math.sin(step*.78)*1.49:0)+(running?Math.min(4,flight*1.3):0)
      l.root.rotation.y=alarm?Math.sin(step*.54)*1.13:-d*.135
      l.root.position.z+=flourish*(i===2?.85:-.39)
-     l.root.rotation.y+=flourish*(i===2?-.26:-d*.175)
+     l.root.rotation.y+=flourish*(i===2?-.57:-d*.175)
+     if(show&&!alarm){
+       const answer=Math.max(0,Math.sin((u-4.02-Math.abs(d)*.18)*pi/2.33))*(u<7?1:0)
+       const turn=Math.sin(u*1.57-Math.abs(d)*.44)
+       l.root.rotation.y+=turn*(i===2?.25:.37)-answer*d*.47
+       l.root.position.x+=.23*turn
+       l.root.position.z+=answer*(i===2?-.86:Math.abs(d)*.69)
+     }
      l.dance(show||running?u:t*.32,alarm)
    })
    thread.visible=running

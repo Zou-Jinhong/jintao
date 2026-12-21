@@ -13,7 +13,7 @@ section{padding:36px 38px 30px}
 h1{margin:0;font-size:28px;letter-spacing:.12em;font-weight:normal}
 h2{font-size:16px;letter-spacing:.18em;font-weight:normal;color:#dabe92;display:flex;align-items:center;gap:14px;margin:22px 0 10px}
 h2:after{content:'';height:1px;background:linear-gradient(90deg,#bc8c5599,transparent);flex:1}
-#cast,#moves,#rotation,#playback{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#cast,#moves,#moods,#rotation,#playback{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 #cast,#moves{grid-template-columns:repeat(3,1fr)}
 button{font:inherit;line-height:2;cursor:pointer;color:#e9d6b8;border:1px solid #cfad713d;background:#222933}
 button:hover,button:focus-visible{color:white;border-color:#ffc25a}
@@ -24,6 +24,7 @@ button[aria-pressed=true]{background:#8b3226;color:#fff2bf;border-color:#ce904b}
 #name:after{content:'凉州';font-size:13px;letter-spacing:.12em;padding:6px 0;border:1px solid #e9bf88;display:inline-block;background:#952c23;margin-top:12px;vertical-align:middle}
 #title{position:absolute;bottom:3%;letter-spacing:.15em;color:#e0bf8a}
 small{color:#d1af85;display:block;text-align:center;margin-top:16px}
+@media(min-width:871px){section{padding:20px 28px}h2{margin:12px 0 5px}button{font-size:15px}#playback{margin-top:16px}small{margin-top:6px}}
 @media(max-width:870px){main{width:min(100vw,540px);grid-template-columns:1fr}figure{height:51dvh}canvas{width:min(82vw,46dvh)}section{padding:18px}h1{font-size:23px}body{font-size:15px}}
 </style></head>
 <body><main>
@@ -31,6 +32,7 @@ small{color:#d1af85;display:block;text-align:center;margin-top:16px}
 <section><h1>金桃 · 人物动作鉴赏</h1>
 <h2>人物</h2><div id="cast"></div>
 <h2>动作</h2><div id="moves"></div>
+<h2>神情</h2><div id="moods"></div>
 <h2>朝向</h2><div id="rotation"></div>
 <div id="playback"><button id="toggle">暂停</button><button id="next">下一帧</button></div>
 <small>← → 转向　·　空格暂停　·　按句号逐帧查看</small></section>

@@ -10,7 +10,7 @@ const assert=require('node:assert/strict')
    p.on('request',req=>{if(/^https?:/.test(req.url()))errors.push(req.url())})
    await p.goto(pathToFileURL(process.cwd()+'/金桃·人物动作鉴赏.html').href)
    const cast=p.locator('#cast button')
-   assert.equal(await cast.count(),14)
+   assert.equal(await cast.count(),15)
    await p.waitForTimeout(380)
    await p.screenshot({path:'.work/players.jpg',quality:95})
    const count=await p.evaluate(()=>{
@@ -28,6 +28,16 @@ const assert=require('node:assert/strict')
      return n
    })
    await cast.nth(0).click()
+   const variants=await p.evaluate(()=>{
+     const images=new Set()
+     for(const mood of [...document.querySelectorAll('#moods button')].slice(1)){
+       mood.click()
+       images.add(document.querySelector('canvas').toDataURL())
+     }
+     return images.size
+   })
+   assert.equal(variants,7)
+   await p.click('#moods button:text("随动作")')
    await p.click('#moves button:text("行走")')
    await p.keyboard.press('Space')
    await p.keyboard.press('ArrowRight')
@@ -35,6 +45,6 @@ const assert=require('node:assert/strict')
    const first=await read();await p.waitForTimeout(180);assert.equal(await read(),first)
    await p.keyboard.press('.');assert.notEqual(await read(),first)
    assert.deepEqual(errors,[])
-   console.log('Checked all 14 characters and',count,'actions, pause, direction, frame stepping')
+   console.log('Checked all 15 characters and',count,'actions, pause, direction, frame stepping')
  }finally{await b.close()}
 })()

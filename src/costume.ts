@@ -7,6 +7,7 @@ const palette:Record<Part,number[]>={
  woman:[0x351d33,0x743247,0xa4444f,0xfca074],
  local:[0x30203a,0x554064,0x775884,0xcd9548],
  guard:[0x241924,0x383349,0x955135,0xe49558],
+ handler:[0x351531,0xa62727,0xde3729,0xfedd89],
  drummer:[0x281833,0x891c26,0xd0391b,0xffb437],
  archer:[0x112e39,0x12515a,0x1b817a,0x60ccb1],
  festival:[0x133442,0x125a60,0x219883,0x88ebc3],
@@ -54,13 +55,14 @@ export function costume(role:Part,dye=''){
    const drum=role==='drummer'&&row>=6&&frame>0
    const walking=frame>=1&&frame<=8&&!dancing&&!drum
    const running=!!cue?.run&&walking
-   const blink=(t+phase)%3.91<.115
+   const mood=cue?.mood??(cue?.grief?'grief':action==='shy'?'bashful':action==='draw'||action==='brace'?'resolve':'calm')
+   const blink=(t+phase)%3.91<.115||mood==='smile'&&age>.39&&age<.84||mood==='worry'&&age>1.74&&age<2.07
    const shut=!!cue?.closed||blink
    const amount=cue?.amount??ease(age,.04,.65)
    const speech=cue?.silent?2:cue?.talking&&age<2.8?[1,2,0,2,1,0,0][Math.floor(age*9)%7]:0
    const sorrow=!!cue?.grief,lie=action==='lie'
    const cycle=!walking?0:cue?.cycle??(frame-1)/8
-   const key=[row,frame,cycle,t,action,amount,shut,speech,sorrow,running,armed].join(':')
+   const key=[row,frame,cycle,t,mood,action,amount,shut,speech,sorrow,running,armed].join(':')
    if(last===key)return
    last=key
    const flip=row===1||row===4||row===6
@@ -79,8 +81,10 @@ export function costume(role:Part,dye=''){
    const rise=action==='laugh'?-round(4*Math.abs(sin(t*9))):walking?-round(Math.abs(cos(step))*(running?5:3)):dancing?-round(3*Math.abs(sin(t*5))):round(breath*.81)
    const hip=round(70+rise+kneel*26+help*6)
    const shoulder=hip-22+round(2*bowing+3*help)
-   const headX=lean+round(3*bowing+help*4)
-   const headY=Math.max(32,shoulder-15+round(bowing*3+help*3))
+   const react=mood==='shocked'?-3:mood==='resolve'?2:mood==='bashful'?-2:0
+   const nod=cue?.talking?round(1.51*sin(age*8)*Math.exp(-age*.8)):0
+   const headX=lean+round(3*bowing+help*4+react*facing)
+   const headY=Math.max(32,shoulder-15+nod+round(bowing*3+help*3)+(mood==='grief'?2:0))
    const sash=round(4*sin(t*3.1+.7)+stride*4)
    if(lie){
      // The cheek rests on the ground. The arm is separate from the cuirass.
@@ -101,13 +105,13 @@ export function costume(role:Part,dye=''){
      stroke(ink,10,-15,94,-2,101,15,102)
      stroke(coat,6,-15,94,-2,101,15,102)
      box(gold,6,98,3,7);box(cheek,13,100,10,6);box(skin,14,100,7,3)
-     features(l,'an',2,-34,90,t,shut,speech,true,.25,0,false)
+     features(l,'an',2,-34,90,t,shut,speech,true,.25,0,false,0,false,mood)
      stroke(rouge,3,-48,87,-51,95,-54,99)
      stroke(0x915544,2,-13,91,-9,89,-6,92)
      l.finish();map.needsUpdate=true;return
    }
    // Cloth follows the last footfall, then settles on a separate breeze.
-   if(mo||chen||dancer){
+   if(mo||chen||dancer||role==='handler'){
      for(const k of [1,-1]){
        const tip=k===1?-51:-40
        const end=shoulder+round((k===1?16:25)+sash*k-(running?17:0))
@@ -187,6 +191,12 @@ export function costume(role:Part,dye=''){
        const contact=action==='give'||action==='take'
        const h=shoulder+(action==='point'?-6:action==='cover'?0:contact?(action==='take'?8:9):11)
        if(k===1||action!=='point')aim(lean+12+k*2,h+3+k*2,lean+(k===1?contact?28:32:19),h+(k===1?0:4))
+     }
+     if(action==='guide'){
+       const wave=sin(t*6.28+k*.73)
+       aim(lean+k*19,shoulder+wave*8,lean+k*29,shoulder-6+13*wave,1)
+       stroke(rouge,4,wx,wy,wx-7*k,wy+11,wx-8*k,wy+19+wind)
+       stroke(gold,1,wx,wy,wx-7*k,wy+12,wx-9*k,wy+20+wind)
      }
      if(action==='lead'&&k===1)aim(lean+17,shoulder+16,lean+24,shoulder+28,1)
      if(action==='unstring'&&k===1)aim(lean+13,shoulder+11,lean+20,shoulder+20,1)
@@ -309,7 +319,7 @@ export function costume(role:Part,dye=''){
      stroke(ivory,1,u+4,h-16,u-4,h+3,u+25,h+2)
    }
    hand(1)
-   features(l,role,row,headX,headY,t,shut||bowing>.85&&action!=='shy',speech,sorrow,bowing,wind,action==='shy',variant,action==='laugh'||action==='tease'&&amount>.52)
+   features(l,role,row,headX,headY,t,shut||bowing>.85&&action!=='shy',speech,sorrow,bowing,wind,action==='shy',variant,action==='laugh'||action==='tease'&&amount>.52,mood)
    l.finish();map.needsUpdate=true
  }
  return {map,pose,carry(value:boolean){armed=value}}

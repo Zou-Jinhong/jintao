@@ -1,3 +1,4 @@
+import {mantle,cloud,coronet} from './mantle'
 import {shadowMap} from './light'
 import * as T from 'three'
 import {bake,part,oval,rim,cord} from './scenery'
@@ -20,22 +21,17 @@ export function lion(index:number){
  shadow.rotation.x=-PI/2;shadow.position.y=.13;root.add(shadow)
  // Overlapping, brocade-edged folds over the engine.
  oval(body,shade,0,1.22,-.18,1.44,1.16,2.4)
- for(let n=0;n<5;n++){
-   const z=-1.02+n*.37,y=1.31+.13*cos(n*1.5)
-   oval(body,gold,0,y,z-.07,1.58,1.24,.55)
-   oval(body,c,0,y,z,1.62,1.27,.6)
-   for(const k of [-1,1]){
-     oval(body,fur,k*.7,y-.25,z,.27,.51,.47)
-     part(body,trim,k*.81,y-.16,z,.046,.236,.236).rotation.x=.76
-     part(body,gold,k*.84,y-.16,z,.032,.117,.117).rotation.x=.76
-     cord(body,fur,[k*.671,y-.39,z],[k*.772,y-.697,z-.184],.088,.076)
-     cord(body,trim,[k*.658,y-.37,z+.096],[k*.711,y-.657,z+.115],.073,.072)
-   }
- }
+ const drape=mantle(body,c,shade,fur,silk)
  const tail=pivot(body,0,1.52,-1.17)
  part(tail,brass,0,.18,0,.22,.56,.23)
  oval(tail,gold,0,.4,0,.39,.16,.41)
  oval(tail,fur,0,.63,-.1,.58,.62,.62)
+ for(let i=0;i<9;i++){
+   const a=i*PI*2/9
+   oval(tail,i%2?c:fur,.24*sin(a),.64+.23*cos(a),-.256,.228,.23,.37)
+ }
+ rim(tail,gold,0,.64,-.39,.16)
+ oval(tail,silk,0,.64,-.4,.24,.23,.14)
  oval(head,c,0,0,0,2.03,1.68,1.43)
  // Rounded rosettes at ear level and a scalloped silk mane.
  for(let j=0;j<20;j++){
@@ -57,7 +53,7 @@ export function lion(index:number){
    oval(ear,bone,.12*k,.07,.378,.094,.089,.036)
    bake(ear,false);return ear
  })
- const eyes=pivot(head,0,.15,0),brows=pivot(head),spark=pivot(head)
+ const eyes=pivot(head,0,.15,0),brows=pivot(head),pupils=pivot(head,0,.15,0),spark=pivot(pupils)
  // Each semicircular shutter pivots behind the eye rim. The eyeball keeps its size.
  const lids=[-1,1].map(s=>{
    const lid=pivot(head,0,.15,.785)
@@ -75,17 +71,19 @@ export function lion(index:number){
  })
  for(const k of [-1,1]){
    const x=.47*k
-   for(const [paint,r,z] of [[shade,.93,.57],[gold,.84,.66],[black,.74,.73],[bone,.67,.78],[black,.51,.84],[brass,.36,.88],[black,.3,.92]]){
-     oval(eyes,paint,x,0,z,r,r,.215)
+   for(const [paint,r,z] of [[shade,.93,.57],[gold,.84,.66],[black,.74,.73],[bone,.67,.78],[black,.482,.84],[brass,.401,.865],[trim,.36,.877],[black,.319,.92]]){
+     oval(z>=.84?pupils:eyes,paint,x,0,z,r,r*.95,.215)
    }
-   oval(spark,0xffffff,x-.072,.225,1.039,.146,.156,.04)
-   oval(eyes,bone,x+.09,-.09,1.027,.062,.063,.03)
+   oval(spark,0xffffff,x-.071,.073,1.039,.106,.106,.04)
+   oval(pupils,bone,x+.075,-.074,1.027,.042,.043,.03)
+   cloud(head,k,gold)
    // Fiercer upward sweeps on black and red, softer arcs on white and jade.
    const cant=[.078,.194,.138,.035,.228][index]
    for(let i=0;i<8;i++){
      const a=i*.22-.77
-     const yy=.55+.131*cos(a*2)+a*cant
-     oval(brows,trim,x+k*a*.518,yy-.055,.817,.255,.18,.209)
+     const yy=.504+.126*cos(a*2)+a*(cant+.114)
+     oval(brows,black,x+k*a*.518,yy-.052,.853,.239,.209,.211)
+     oval(brows,trim,x+k*a*.518,yy-.033,.896,.242,.171,.2)
      oval(brows,fur,x+k*a*.531,yy+.048,.841,.269,.23,.247).rotation.z=k*(cant-a*.57)
      cord(brows,i%2?bone:fur,[x+k*a*.534,yy+.065,.937],[x+k*(a*.588+.109),yy+.196,.861],.066,.041)
    }
@@ -107,13 +105,7 @@ export function lion(index:number){
    for(let i=0;i<4;i++)oval(head,fur,k*(.95-i*.077),-.4-i*.104,.4,.23,.415,.38).rotation.z=-k*.41
  }
  // Forehead mirror and silk pompom.
- for(const [paint,r,z] of [[lip,.56,.64],[gold,.42,.73],[0x1d5360,.31,.79],[0x99f1ea,.21,.84]])
-   oval(head,paint,0,.58,z,r,r,.15)
- rim(head,gold,0,.58,.816,.179)
- for(let j=0;j<10;j++){
-   const a=j*PI/5
-   part(head,bone,.155*sin(a),.58+.155*cos(a),.865,.04,.04,.046,true)
- }
+ coronet(head,index,trim,fur)
  for(const k of [-1,1]){
    for(let j=0;j<3;j++){
      const a=k*(.23+.25*j)
@@ -130,15 +122,21 @@ export function lion(index:number){
  for(let n=-3;n<=3;n++)oval(head,bone,n*.169,-.472+.012*n*n,1,.18,.18,.14)
  for(const k of [-1,1]){
    oval(head,fur,k*.37,-.259,1,.81,.24,.26).rotation.z=k*.18
-   oval(head,lip,k*.129,-.119,1.087,.41,.274,.23)
-   oval(head,black,k*.157,-.095,1.179,.156,.095,.059).rotation.z=k*.32
+   oval(head,shade,k*.11,-.111,1.092,.31,.267,.25)
+   oval(head,black,k*.101,-.099,1.164,.287,.207,.174).rotation.z=.29*k
+   oval(head,0x783b35,k*.132,-.127,1.238,.119,.055,.036).rotation.z=.29*k
+   oval(head,brass,k*.081,-.046,1.232,.097,.032,.027)
+   oval(head,fur,k*.293,-.26,1.069,.54,.276,.309)
+   for(let j=0;j<5;j++)oval(head,brass,k*(.268+.048*j),-.236-.054*(j%2),1.217-j*.009,.029,.031,.036)
    for(let j=0;j<3;j++){
-     const y=-.257-j*.035
-     cord(head,j===0?gold:bone,[k*.431,y,1.073],[k*.863,y+.028-j*.045,1.04],.045,.15)
+     const y=-.218-j*.056
+     cord(head,j===0?gold:bone,[k*.358,y,1.205],[k*.925,y+.11-j*.099,1.065],.022,.15)
    }
    // Lacquered lip, ivory fangs.
    cord(head,bone,[k*.555,-.37,1.052],[k*.526,-.596,1.049],.077,.142)
  }
+ oval(head,black,0,-.143,1.158,.23,.209,.181)
+ oval(head,0x855143,0,-.045,1.231,.146,.028,.019)
  oval(chin,lip,0,-.202,.426,1.54,.285,.949)
  oval(chin,black,0,-.137,.458,1.33,.17,.74)
  oval(chin,0xff6867,0,-.087,.63,.72,.12,.42)
@@ -158,7 +156,7 @@ export function lion(index:number){
     cord(tab,gold,[k*.04,-.595,0],[k*.046,-.63,0],.084)
     bake(tab,false);return tab
  })
- for(const p of [body,head,chin,beard,brows,eyes,tail])bake(p,false,p===head||p===eyes)
+ for(const p of [body,head,chin,beard,brows,eyes,pupils,tail])bake(p,false,p===head||p===eyes)
  // The glints change colour with the alarm, independently of the coat.
  const glint=new T.MeshBasicMaterial({color:0xffffff})
  for(const m of spark.children as T.Mesh[]){m.material=glint;m.castShadow=false}
@@ -181,15 +179,20 @@ export function lion(index:number){
     const answer=[.23,.08,0,.135,.31][index]
     const t=panic?time*(1.22+index*.18)+index*.35:time-answer
     const cycle=(t+2)%2
+    const sweep=Math.sin(PI*t*.5)
+    const rear=panic?0:Math.max(0,sin(PI*(t*.5-.73)))**4
     const pulse=sin(2*PI*t),flutter=sin(4*PI*t),jump=Math.max(0,1-((cycle-1.39)/.295)**2)
     const dip=Math.max(0,1-Math.abs(cycle-.966)*4)+.65*Math.max(0,1-Math.abs(cycle-1.74)*6)
-    const lift=jump*(panic?.65:.44)
-    body.position.y=.103+lift
+    const lift=jump*(panic?.65:[.29,.46,.64,.37,.52][index])
+    drape(t,jump,dip)
+    body.position.y=.103+lift+.204*rear
+    body.rotation.x=-.193*rear
     body.rotation.z=panic?.18*sin(8*t):.027*pulse
     shadow.scale.set(1.02-lift*.38,1.34-lift*.41,1)
     head.position.set(.092*pulse,1.89+.085*flutter+lift*.33-dip*.41,.73+dip*.22)
-    head.rotation.set(-.18+.1*pulse+dip*.32-lift*.39, .29*sin(PI*t+index*.65),.14*cos(PI*t+index*.56)+(panic?.24*flutter:0))
-    chin.rotation.x=.04+.34*(1+cos(4*PI*t))+.1*jump
+    head.rotation.set(-.111+.095*pulse+dip*.33-lift*.28+.117*rear, .33*sin(PI*t+index*.65)+.23*sweep,.146*cos(PI*t+index*.56)+(panic?.24*flutter:0))
+    pupils.position.set(-.047*sin(PI*t+index*.65),.149+.028*flutter,.002)
+    chin.rotation.x=.014+.21*(1+cos(4*PI*t))+.25*jump+(panic?.25:0)
     brows.position.y=.043*flutter+.057*jump
     const shut=1-T.MathUtils.smoothstep(Math.abs(cycle-.61),.028,.153)
     lids.forEach((lid,j)=>{
@@ -204,8 +207,10 @@ export function lion(index:number){
     tail.rotation.set(.28*pulse,0,.55*cos(2*PI*t+.8))
     legs.forEach((l,i)=>{
        const stride=sin(2*PI*t+(i<2?0:.48))*(i===0||i===3?1:-1)
-       l.rotation.x=stride*.38+jump*(i<2?-.57:.45)
-       l.position.y=1.16+Math.max(0,stride)*.126
+       const step=Math.max(0,stride)
+       l.rotation.x=.24*stride+jump*(i<2?-.7:.55)+(i<2?-.58*rear:0)
+       l.position.y=1.16+step*.213+(i<2?.18:-.065)*rear-.034*stride*stride
+       l.position.z=(i<2?.47:-.82)+.104*sin(2*PI*t+i)
     })
     steam.forEach((a,i)=>{
        const u=(t*1.18+i/4+1)%1

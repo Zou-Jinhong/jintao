@@ -100,7 +100,7 @@ function pause(){
  }
  if(inWar){
    battle?.cancel()
-   popup('战斗暂停','<p>用 A、D 选路，空格行动，或点击下方各路。望山对决中，鼠标或方向键瞄准，按住再松开空格或左键，Shift 屏息。</p>',['继续战斗',closePanel],displayOption(),['返回标题',title])
+   popup('战斗暂停','<p>用 A、D 选路，空格行动。接应战中按 1、2、3 选路，Q 点射、W 贯甲、E 齐射、R 接应，也可点击下方指令。望山对决中，鼠标或方向键瞄准，按住再松开空格或左键，Shift 屏息。</p>',['继续战斗',closePanel],displayOption(),['返回标题',title])
    return
  }
  if(inTown){
@@ -265,7 +265,7 @@ window.addEventListener('keydown',e=>{
    }
    return
  }
- if(['w','a','s','d','e','r',' ','Enter'].includes(k)||k.startsWith('Arrow'))e.preventDefault()
+ if(['q','w','a','s','d','e','r',' ','Enter'].includes(k)||k.startsWith('Arrow'))e.preventDefault()
  keys.add(k)
  if(e.repeat)return
  if(inWar){battle?.key(k);return}

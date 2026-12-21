@@ -1,3 +1,5 @@
+import {commandPanel,skills} from './command'
+import {lineUp,command,closeTurn,type Stand,type Order} from './tactics'
 import {chapters,checkpoint,path,remember,wall,type BattleSave} from './story'
 import type * as T from 'three'
 import {battlefield} from './front'
@@ -11,7 +13,7 @@ const lanes=['左路','中路','右路']
 const corps=['弩兵','陌刀团','长枪团']
 const targets=[1,0,2,0,1,2,1,0,2]
 type Line=[string,string]
-type Phase='read'|'deploy'|'fight'|'cut'|'lost'|'end'
+type Phase='command'|'read'|'deploy'|'fight'|'cut'|'lost'|'end'
 const story:Line[][]=[
  [['算城 · 南墙','安铁牛攥着机弩，手指一直在抖。我刚想安慰他，才发觉自己的牙齿也磕出了声。'],['莫潘','安铁牛，没事的。'],['安铁牛','传令官说，葛罗禄骑兵被击退了！高昌步兵也……居城失陷。酒城失陷。'],['莫潘 · 心声','把敌人引进来，用一条条街巷吃掉骑兵的速度。只要兵城、烟城、算城还守得住……'],['李旅帅','弩兵压阵，陌刀破盾，长枪拦马。三处缺口，各拨一队！']],
  [['安铁牛','阿弥陀佛，阿胡拉·马兹达在上。请保佑阿爷阿娘平安。'],['莫潘','传令官刚才又说了什么？'],['安铁牛','胡城没有战事。萨宝和突骑施人……媾和了。'],['莫潘 · 心声','他有些不自在，又像是松了一口气。我把到了嘴边的“背叛”咽了回去。'],['安铁牛','康桃儿，你放心，我会保护你的。'],['莫潘','谢谢。'],['李旅帅','等前骑入阵，依次击倒悬丝石柱！']],
@@ -33,17 +35,21 @@ const farewell:Line[]=[
 export function war(renderer:T.WebGLRenderer,exit:()=>void){
  const field=battlefield(renderer),panel=el('war'),page=el('warPage'),orders=el('orders'),options=el('roads')
  let stage=0,phase:Phase='read',lines:Line[]=[],line=0,next=()=>{}
- let team=false,gift=false,shield=0,hp=4,lane=1,round=0,hits=0,wire=0,energy=6,fallen=false,side=false
+ let team=false,gift=false,shield=0,hp=4,lane=1,round=0,wire=0,energy=6,fallen=false,side=false
  let spokenAt=0,t=0,clock=0,elapsed=0,range=0,act=0,damage=0,feedback=0,delay=0,cool=0,breath=4
  let attack=false,recognized=false,collapsed=false,retreatAt=-1,fireAt=-1,downAt=-1
  let draft:number[]=[],anchor={hp,shield},mark={x:50,y:50},cursor={x:50,y:50},held=false,slow=false,loading=0
+ let plan:Stand|undefined,rescued=0
+ let order:Order|undefined,prior:Stand|undefined
+ const tactics=commandPanel(select,issue)
  const buttons=Array.from(options.querySelectorAll('button'))
  const target=()=>stage===1?round:targets[(round+(stage===2?0:stage))%targets.length]
- const rounds=()=>stage===1?3:stage===2?4:stage===3?6:stage===4?5:6
+ const rounds=()=>stage===1?3:stage===2?4:5
  const keyFire=(k:string)=>[' ','Enter','e'].includes(k)
  const aim=()=>stage===6&&phase==='fight'
- const rate=()=>stage===2?(path.east?3.6:2.6):stage===1?3.3:stage===5?3:2.65
+ const rate=()=>stage===2?(path.east?3.6:2.6):stage===1?3.3:2.65
  function data(){
+   tactics.root.hidden=phase!=='command'
    panel.dataset.phase=phase;panel.dataset.stage=String(stage)
    el('battleName').textContent='算城  ·  '+names[stage]
    page.hidden=phase!=='read'&&phase!=='lost'
@@ -65,8 +71,10 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
    el('who').textContent=lines[line][0];el('words').textContent=lines[line][1]
    el('turn').textContent=phase==='lost'?'重试本段　▸':'继续　▸'
    if(stage===7&&line===2)retreatAt=t
-   if(stage===5&&line===2)fireAt=t
-   if(stage===7&&line===5)clock=0
+   if(stage===5&&lines[line][0]==='侧翼'){
+     fireAt=t;note(96,.57,.13,.67,37);note(156,.81,.18,1.34,43)
+   }
+   if(stage===7&&lines[line][0]==='士兵')clock=0
    if(el('who').textContent==='安铁牛'&&stage===4)note(185,2,.062,0,77)
  }
  function advance(){
@@ -91,10 +99,10 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
    }
  }
  function chapter(i:number,restored=false){
-   stage=i;collapsed=i>4;clock=elapsed=range=act=damage=delay=0;lane=1
-   side=false;fallen=false;round=0;hits=0;fireAt=retreatAt=downAt=-1
+   plan=undefined;order=undefined;stage=i;collapsed=i>4;clock=elapsed=range=act=damage=delay=0;lane=1
+   side=false;fallen=false;round=0;fireAt=retreatAt=downAt=-1
    if(!restored&&(i===3||i===5))hp=Math.min(6,hp+1)
-   checkpoint(wall+i,{hp,shield,draft,wire})
+   checkpoint(wall+i,{hp,shield,draft,wire,rescued})
    anchor={hp,shield}
    score(i===4||i===7?'quiet':'war')
    const intro=story[i].slice()
@@ -107,6 +115,24 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
    if(i===5&&path.east)intro.push(['莫潘 · 心声','我下意识去摸手腕。那里只剩一圈白印。酒肆门口的那些罐子，原来是这样的气味。'])
    if(i===6&&path.trained)intro.push(['莫潘 · 心声','食指摸到一颗铜钉。算房里，我把它往左挪了半分，嫌它硌手。如今闭着眼，也知道望山偏向哪边了。'])
    if(i===7)intro[4]=['莫潘 · 心声','士兵问了我两遍。我一句也听不懂。安铁牛，那一句“平安”，你还没教我呢。']
+   if(i===3)intro.push(
+     ['安铁牛','别只看最前头那一个。后队的旗子露出来了。你看左边，我看右边。'],
+     ['城头 · 接应','每轮两次行动。先选一路，点射蓄力，贯甲破坚，齐射可同时伤三路。敌军突入一次，损失一点守备。'],
+     ['莫潘','那边还有四个人没退过来。替我撑住一会儿，我去接人。'])
+   if(i===3&&path.watch===2)intro.push(['莫潘 · 心声','咚，咚。鼓皮颤完了，下一声才落下。上午我还在数狮子迈步的空当。现在，这点空当够我扣一次悬刀。'])
+   if(i===4&&rescued>0)intro.splice(2,0,['安铁牛','刚才接回来的那几个人，已经过了街口。你别回头，快走！'])
+   if(i===5)intro.push(
+     ['断墙后','一只手从瓦砾里伸出来，指缝里夹着一片红瓷。再远些，还有人在喊。'],
+     ['莫潘 · 心声','四个人。只要有一刻空隙，我就能再拉一个人过来。'],
+     ['算城 · 第二阵',rescued>=3?'方才撤回的弩手替你压住弓弦，初始蓄力为两格。':'重骑两轮便可突入。注意后队，蓄足三格可向三路齐射。'])
+   if(i===7){
+     const reply:Line[]=rescued===0?
+       [['莫潘 · 心声','谁还在街口？我不敢往那头看。']]:
+       [['断墙后','有人把一只水囊塞进我手里。刚才从城墙和断街撤下来的 '+rescued+' 个人，一个挨一个坐着。'],
+        ['莫潘 · 心声','我听不懂他们说什么。一个人拍拍自己的胸口，又指了指我。'],
+        ['莫潘 · 心声',rescued>=6?'他们把一副空担架也抬了过来。我指着安铁牛躺过的地方，指了好久。':'水囊还剩半袋。我照旧往旁边递了一下。手停在半空。']]
+     intro.splice(5,0,...reply)
+   }
    if(i===4){
      say(intro,()=>{
        phase='cut';clock=0;data();collapsed=true
@@ -116,15 +142,22 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
    else say(intro,begin)
  }
  function begin(){
-   phase=stage===0?'deploy':'fight'
-   clock=round=hits=elapsed=range=damage=act=delay=cool=loading=0;attack=false
+   phase=stage===0?'deploy':stage===3||stage===5?'command':'fight'
+   clock=round=elapsed=range=damage=act=delay=cool=loading=0;attack=false
    breath=4;lane=stage===0?0:1;held=slow=side=fallen=false;cursor={x:50,y:50}
    if(stage===1)wire=0
    if(stage===4)score('war')
    if(stage===5)fireAt=-1
-   data();refresh()
+   data()
+   if(phase==='command'){
+     plan=lineUp(stage===5,draft,stage===5?rescued>=3:path.trained)
+     if(stage===3&&path.watch===2)plan.focus++
+     order=undefined;select(1);return
+   }
+   refresh()
  }
  function start(leave:boolean,knife:boolean,at=wall,saved?:BattleSave){
+   rescued=saved?.rescued??0
    team=!leave;gift=knife;shield=team?1+Number(gift):0
    hp=4;draft=[];wire=t=0;energy=6;panel.hidden=false
    path.gift=gift;path.leave=leave
@@ -132,6 +165,47 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
    if(saved){hp=saved.hp;shield=saved.shield;draft=saved.draft.slice();wire=saved.wire}
    el('lock').style.width=el('lock').style.height=path.trained?'9.6cqw':'7.1cqw'
    chapter(at-wall,!!saved)
+ }
+ function select(i:number){
+   if(!plan||phase!=='command'||order)return
+   lane=i;tactics.show(plan,lane,hp,shield,false)
+ }
+ function issue(o:Order){
+   if(!plan||order||phase!=='command')return
+   const snapshot=structuredClone(plan)
+   const result=command(plan,o,lane)
+   if(!result)return
+   prior=snapshot;order=o;delay=o==='aid'?.78:.57
+   if(o==='aid'){
+     note(523,.44,.043);note(659,.48,.037,.24)
+     notice('接应伤兵　'+plan.rescued+' / 4')
+   }else{
+     act=.41;note(470,.22,.085,0,71);note(106,.39,.1,.21,43)
+     notice(result.routed?'击退 '+result.routed+' 队':o==='volley'?'三路齐射':'命中　−'+result.damage)
+   }
+   tactics.show(plan,lane,hp,shield,true)
+ }
+ function settle(){
+   if(!plan)return
+   order=undefined
+   const breaches=closeTurn(plan)
+   for(let i=0;i<breaches;i++){
+     hurt()
+     if(phase==='lost')return
+   }
+   if(plan.finished){
+     const n=plan.rescued
+     rescued+=n
+     if(n>=3)shield=Math.min(3,shield+1)
+     plan=undefined
+     const report:Line[]=[['接应 · '+n+' 人',n>=3?'退下来的士兵架起盾牌，替身后的人挡住了箭。援护加一。':n?'最后一人翻过胸墙。另一头的呼喊听不见了。':'弓弦松了下来。担架还搁在原处。']]
+     if(stage===3){
+       report.push(['安铁牛',n?'康桃儿，这几个人我认得。前天一起吃饭，嫌饼硬的就是他。':'我方才还听得见他在喊。'])
+       report.push(['莫潘 · 心声','他把袖口撕开一条，往我磨破的食指上缠。结没打好，又解开来。'])
+     }
+     say(report,()=>chapter(stage+1));return
+   }
+   select(lane)
  }
  function refresh(){
    const i=target()
@@ -142,9 +216,9 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
      '为'+lanes[round]+'布防　·　'+['骑兵逼近','盾阵逼近','散兵逼近'][round]+'　每队消耗两格神骨',
      '骑兵入网时按空格或点「'+lanes[i]+'」击倒石柱',
      '炮火将落在'+lanes[i]+'　·　移动到其他垛口',
-     '敌军攀墙　·　向'+lanes[i]+'放箭',
+     '',
      '操纵傀儡　·　冲向'+lanes[i]+'，挥动陌刀',
-     '连发机弩　·　'+lanes[i]+'重骑还需 '+(2-hits)+' 发',
+     '',
      side?(range<.99?'稳住望山，等骑士进入五十步':'五十步　·　扣动悬刀'):'瞄准金甲骑士的肩甲'
    ][stage]
    el('warHint').textContent=(stage===2&&path.east?'警布 · 提前一秒　':stage===6&&path.trained?'直觉计算　':'')+prompt
@@ -173,7 +247,7 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
    delay=stage===1||stage===2||stage===4?.86:.53
  }
  function doneRound(){
-   round++;hits=elapsed=range=0
+   round++;elapsed=range=0
    if(round>=rounds()){
      if(stage===1&&wire===7)hp=Math.min(6,hp+1)
      chapter(stage+1)
@@ -197,7 +271,6 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
    act=.25;cool=.24;note(445,.19,.072,0,65)
    if(stage===1){resolve(j===target()&&range>=.38&&range<=.75);return}
    if(j!==target()){notice('转向'+lanes[target()]);return}
-   if(stage===5&&++hits===1){notice('力匣弹出　·　再射一发');return}
    resolve(true)
  }
  function loose(){
@@ -218,6 +291,14 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
  }
  function key(k:string){
    if(keyFire(k)&&(phase==='read'||phase==='lost'||phase==='end')){advance();return}
+   if(phase==='command'){
+     if(['1','2','3'].includes(k))select(+k-1)
+     if(['a','ArrowLeft','d','ArrowRight'].includes(k))select((lane+(k==='a'||k==='ArrowLeft'?2:1))%3)
+     const index=['q','w','e','r'].indexOf(k)
+     if(index>=0)issue(skills[index])
+     else if(keyFire(k))issue('shot')
+     return
+   }
    if(delay>0||phase!=='fight'&&phase!=='deploy')return
    if(aim()){
      if(keyFire(k))held=true
@@ -247,7 +328,9 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
  function update(dt:number,ax:number,az:number,shift:boolean){
    t+=dt;act=Math.max(0,act-dt);damage=Math.max(0,damage-dt);cool=Math.max(0,cool-dt)
    if((feedback-=dt)<=0)el('feedback').hidden=true
-   if(phase==='cut'){
+   if(phase==='command'){
+     if(order){delay-=dt;if(delay<=0)settle()}
+   }else if(phase==='cut'){
      clock+=dt
      el('void').hidden=clock<1.69
      if(clock>=2.7)say(farewell,begin)
@@ -271,11 +354,12 @@ export function war(renderer:T.WebGLRenderer,exit:()=>void){
        clock+=dt;elapsed+=dt;range=clamp(elapsed/rate(),0,1)
        if(range>=1){if(stage===2)note(115,.48,.23,0,30);resolve(stage===2&&lane!==target())}
      }
-   }else if(stage===7&&line>=5)clock+=dt
+   }else if(stage===7&&line>=lines.length-3)clock+=dt
    if(!orders.hidden)refresh()
    const dialog=phase==='read'||phase==='lost'||phase==='end'
-   mark=field.render({stage,t,dt,age:t-spokenAt,speaker:dialog?lines[line]?.[0]??"":"",clock,lane,alert:target(),range,act,team,fall:collapsed,wire,damage,dialog,side,fallen,retreat:retreatAt<0?-1:t-retreatAt,burn:fireAt<0?-1:t-fireAt,deploy:draft,loss:stage===4&&collapsed&&phase==='read',
-     attack:attack&&stage===4&&delay>0,impact:delay>0?clamp(1-delay/.86,0,1):0,collapse:phase==='cut'?clock:-1,line,down:downAt<0?0:clamp((t-downAt)*1.6,0,1)})
+   const shotLine=stage===7&&line>=5?(line>=lines.length-3?8-(lines.length-line):4):line
+   mark=field.render({delay,plan:phase==='command'?(order?prior:plan):undefined,order,stage,t,dt,age:t-spokenAt,speaker:dialog?lines[line]?.[0]??"":"",clock,lane,alert:target(),range,act,team,fall:collapsed,wire,damage,dialog,side,fallen,retreat:retreatAt<0?-1:t-retreatAt,burn:fireAt<0?-1:t-fireAt,deploy:draft,loss:stage===4&&collapsed&&phase==='read',
+     attack:attack&&stage===4&&delay>0,impact:delay>0?clamp(1-delay/.86,0,1):0,collapse:phase==='cut'?clock:-1,line:shotLine,down:downAt<0?0:clamp((t-downAt)*1.6,0,1)})
    if(aim()){
      const set=(id:string,p:{x:number,y:number})=>{const s=el(id).style;s.left=p.x+'%';s.top=p.y+'%'}
      set('lock',mark);set('cross',cursor)

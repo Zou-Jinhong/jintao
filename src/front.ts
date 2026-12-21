@@ -1,3 +1,5 @@
+import {breach,ignition} from './breach'
+import type {Stand,Order} from './tactics'
 import {remnants} from './props'
 import {aftershock} from './aftershock'
 import {path} from './story'
@@ -143,6 +145,7 @@ export function battlefield(renderer:T.WebGLRenderer){
    a.g.position.x=road(i%3)+(i%5-2)*.73
    return a
  })
+ const formations=breach(scene,riders),flank=ignition(scene,riders)
  const boss=mounted(true);scene.add(boss.g)
  const puppet=automaton();scene.add(puppet.g)
  const defenders=Array.from({length:18},(_,i)=>{
@@ -198,7 +201,7 @@ export function battlefield(renderer:T.WebGLRenderer){
  const steady=matchMedia('(prefers-reduced-motion: reduce)')
  const follow=new V(),go=new V(),from=new V()
  let prevShot='',prevLane=-1,shiftAt=0
- function render(v:{stage:number,dt:number,age:number,speaker:string,clock:number,t:number,lane:number,alert:number,range:number,act:number,team:boolean,fall:boolean,wire:number,damage:number,dialog:boolean,side:boolean,fallen:boolean,retreat:number,attack:boolean,impact:number,collapse:number,burn:number,line:number,down:number,deploy:number[],loss:boolean}){
+ function render(v:{plan?:Stand,order?:Order,delay:number,stage:number,dt:number,age:number,speaker:string,clock:number,t:number,lane:number,alert:number,range:number,act:number,team:boolean,fall:boolean,wire:number,damage:number,dialog:boolean,side:boolean,fallen:boolean,retreat:number,attack:boolean,impact:number,collapse:number,burn:number,line:number,down:number,deploy:number[],loss:boolean}){
    const {stage:s,t,lane,clock,alert,range,act,team,fall,wire,damage,dialog,side,fallen}=v
    const w=Math.round(renderer.domElement.clientWidth*Math.min(devicePixelRatio,1.5,1760/renderer.domElement.clientWidth))
    if(w&&Math.abs(renderer.domElement.width-w)>1)renderer.setSize(w,Math.round(w*9/16),false)
@@ -220,7 +223,8 @@ export function battlefield(renderer:T.WebGLRenderer){
      ties.forEach((f,i)=>{f.rotation.z=.133*Math.sin(t*7-i*.95);f.rotation.y=.29*Math.cos(t*6-i*.93)})
    }
    wall.visible=!broken;wall.position.y=-sink*1.79;rubble.visible=broken||sink>.58
-   effectsAt(t,v.collapse,v.burn,v.retreat,ending)
+   const ignitionAge=v.burn<1.31?-1:v.burn-1.31
+   effectsAt(t,v.collapse,ignitionAge,v.retreat,ending)
    const base=broken?.38:1.38
    const mo=broken?survivor:archer
    archer.root.visible=survivor.root.visible=false
@@ -237,12 +241,13 @@ export function battlefield(renderer:T.WebGLRenderer){
    mo.sprite.material.rotation=0
    const meeting=ending&&clock>=1.94
    const startled=s===4&&!broken&&dialog&&line===0
-   const facing=meeting?2:dialog?2:moving?(targetX<x?6:7):3
+   const facing=meeting?5:dialog?(upset||startled?2:5):moving?(targetX<x?6:7):3
    const step=moving?1+Math.floor(q*16)%8:0
-   const action=ending?(meeting?'look':'sit'):v.loss?(line===3?'mourn':line>3?'sit':'look'):
+   const action=v.order==='aid'?'reach':ending?(meeting?'look':'sit'):v.loss?(line===3?'mourn':line>3?'sit':'look'):
      startled?'draw':dialog?(s===3&&line===2?'lower':speaker==='莫潘'?'heart':'idle'):
      s===3&&act>0?'draw':s===5?'brace':'idle'
-   mo.pose(facing,step,{t,age,action,run:moving,grief:ending||v.loss||s===3,talking:speaker==='莫潘',silent:ending&&line===7,
+   mo.pose(facing,step,{t,age,action,run:moving,
+     mood:ending||upset?'grief':startled||s===2&&dialog?'shocked':s===1&&line===5?'smile':dialog&&s<4?'worry':'resolve',grief:ending||v.loss||s===3,talking:speaker==='莫潘',silent:ending&&line===7,
      amount:action==='mourn'?T.MathUtils.smoothstep(age,.06,.71)*(1-T.MathUtils.smoothstep(age,1.82,2.65)):startled?T.MathUtils.smoothstep(age,0,.36):ending||!dialog?1:undefined})
    crossbow.visible=s===5&&!dialog
    crossbow.position.set(x+.34,base+1.16,3.65+act)
@@ -252,7 +257,8 @@ export function battlefield(renderer:T.WebGLRenderer){
    const prayer=s===1&&line===0
    const gesture=s===1&&line===5?'shy':prayer?'prayer':s===1&&line===4?'heart':
      s===2&&speaker==='安铁牛'?'point':s===4&&line===1?'reach':s===3&&line===1?'reach':s===0?'lift':'idle'
-   if(an.root.visible)an.pose(v.loss?2:dialog?1:3,0,{
+   if(an.root.visible)an.pose(v.loss?2:dialog?4:3,0,{
+     mood:v.loss?'grief':gesture==='shy'?'bashful':s===1&&line===4?'smile':s===2||startled?'shocked':s===3?'resolve':'worry',
      t,age,action:v.loss?'lie':dialog?gesture:'idle',talking:speaker==='安铁牛',
      grief:v.loss||s===3,closed:v.loss&&(line>3||line===3&&age>.5)||prayer&&age>.46
    })
@@ -280,7 +286,7 @@ export function battlefield(renderer:T.WebGLRenderer){
    fireCannon(s===2,alert,range,v.impact)
    defenders.forEach((a,i)=>{a.root.visible=s<4&&(s!==0||v.deploy[i%3]!==undefined)
      a.root.position.z=(i>8?1.4:.34)-(v.deploy[i%3]??0)*.44})
-   danger.forEach((m,i)=>{m.visible=!dialog&&alert===i&&s>=1&&s<=5;m.material.opacity=.69+.19*Math.sin(t*7)})
+   danger.forEach((m,i)=>{m.visible=v.plan?!!v.plan.lines[i][0]&&v.plan.lines[i][0].eta<=1:!dialog&&alert===i&&s>=1&&s<=5;m.material.opacity=.69+.19*Math.sin(t*7)})
    const swing=v.attack?v.impact:0
    const drive=Math.sin(Math.PI*swing)
    riders.forEach((r,i)=>{
@@ -300,14 +306,16 @@ export function battlefield(renderer:T.WebGLRenderer){
       r.g.rotation.y=T.MathUtils.smoothstep(v.retreat,0,.57)*Math.PI
       r.run(travel+.32*i,t+i,pace)
    })
-   enemy.root.visible=s===3&&!dialog
+   formations(v.plan,v.order,lane,v.delay,base,t,v.dt,x)
+   flank(v.burn,t)
+   enemy.root.visible=s===3&&!dialog&&!v.plan
    enemy.root.position.set(road(alert),.08,-9+range*10);enemy.pose(0,1+Math.floor(t*9)%8)
    puppet.g.visible=s===4&&!dialog&&!cutting||s===5&&dialog||v.loss&&v.line>=4
    const charge=s===4&&!dialog&&!cutting
    puppet.g.position.set(charge?x:0,.008,charge?1.54-(8.19-Math.min(7.7,range*11))*drive:0)
    puppet.g.rotation.y=v.loss?0:Math.PI+.19*drive;puppet.pose(t,swing)
-   puppet.g.rotation.z=s===5?T.MathUtils.smoothstep(v.burn,.46,2.1)*1.47:0
-   boss.g.visible=duel||s===5&&!dialog
+   puppet.g.rotation.z=s===5?T.MathUtils.smoothstep(v.burn,1.51,2.81)*1.47:0
+   boss.g.visible=duel||s===5&&v.burn>=0
    const sweep=clock*.87
    const laps=Math.floor((sweep+Math.PI/2)/Math.PI)
    const lateral=3.75*(laps*2+(laps%2?-1:1)*Math.sin(sweep))
@@ -315,17 +323,17 @@ export function battlefield(renderer:T.WebGLRenderer){
    boss.g.position.set(duel?side?Math.sin(Math.min(clock,3.3)*1.5)*.43:Math.sin(sweep)*3.75:0,.006,duel?side?-5+range*6.2:-3:-12)
    boss.g.rotation.y=side?0:Math.tanh(Math.cos(sweep)*4)*1.17
    boss.run(side?range*6.2:lateral,t,pace,fallen?v.down:0)
-   flames(t,v.retreat>=0?v.retreat:v.burn,ending,ending&&v.line>=4)
+   flames(t,v.retreat>=0?v.retreat:ignitionAge,ending,ending&&v.line>=4)
    sparks.forEach((m,i)=>{
      const u=(t*(.58+i%3*.1)+i*.317)%1
-     const fire=(v.burn>=0||v.retreat>=0)&&i<46
+     const fire=(ignitionAge>=0||v.retreat>=0)&&i<46
      if(swing>.45&&swing<.85&&i<31){
        const q=(swing-.45)*2.5
        m.position.set(x+Math.cos(i)*q*2,1.32+(i%5)*q-2*q*q,-8.9+Math.min(7.7,range*11)+Math.sin(i)*q*2)
        m.scale.set(.067,.232,.067);m.material.opacity=1-q
        return
      }
-     const spread=Math.min(1,Math.max(0,v.burn,v.retreat)*1.4)
+     const spread=Math.min(1,Math.max(0,ignitionAge,v.retreat)*1.4)
      m.position.set(fire?(ending?3.74:0)+Math.sin(i*27)*spread*(ending?2.4:1.31):Math.cos(i*17)*8,fire?u*4.87:u*10,fire?(ending?-13:.4)+Math.cos(i*11)*1.1:-10+i%14)
      if(fire){
        m.position.x+=u*(.59+.4*Math.sin(8*u+i))
@@ -339,7 +347,7 @@ export function battlefield(renderer:T.WebGLRenderer){
      a.position.set((i%2?1:-1)*(6+i%4)+u*2,u*12,-13+(i%3)*4)
      a.scale.setScalar(2+u*4);a.material.opacity=.29*(1-u)
    })
-   tracer.visible=act>0&&!dialog&&[3,5,6].includes(s)
+   tracer.visible=act>0&&!dialog&&!v.plan&&[3,5,6].includes(s)
    pin.set(x,base+1.33,4.2)
    aim.set(x,1.48,-9+range*10)
    if(duel)aim.set(side?0:boss.g.rotation.y>0?-.5:.5,side?2.73:2.34,0).applyEuler(boss.g.rotation).add(boss.g.position)
@@ -367,7 +375,21 @@ export function battlefield(renderer:T.WebGLRenderer){
        focal=5.67
      }
    }
-   if(charge){eye.set(.53,8.21,14.83);look.set(0,1.17,-2.58-drive)}
+   if(v.plan){
+     shot='command';eye.set(.15*x,8.8,14.48);look.set(.06*x,-.34,-.42)
+     if(traveling&&v.order==='aid'){
+       shot='aid';eye.set(x+.59,base+1.89,9.63);look.set(x+.41,base+.49,4.24);focal=5.42
+     }
+   }
+   if(charge){
+     eye.set(.53,8.21,14.83);look.set(0,1.17,-2.58-drive)
+     if(v.attack&&traveling){
+       shot='blade'
+       const z=-10+Math.min(7.7,range*11)
+       eye.set(x+(x>0?-1:1)*6.18,3.4,z+7.11)
+       look.set(x,1.49,z+1.14);focal=7.5
+     }
+   }
    if(cutting){
      shot='cut';eye.set(-.47+.31*sink,3.38,9.82+.49*sink);look.set(-.16,2.38-sink*.97,4.28)
    }
@@ -381,7 +403,14 @@ export function battlefield(renderer:T.WebGLRenderer){
      shot='awakening';eye.set(1.86,2.34,9);look.set(-.28,2.15,.68);focal=8.86
    }
    if(s===5&&dialog){
-     shot='flame';eye.set(0,4.24,13.12);look.set(.15,1.76,1.36);focal=11
+     if(v.burn<0){
+       shot='retreatOrder';eye.set(-2.25,2.64,10.51);look.set(-.87,1.21,4.26);focal=6.25
+     }else{
+       const flank=traveling?T.MathUtils.smoothstep(v.burn,.23,2.32):.38
+       shot='flame';eye.set(-2.11+flank*3.39,3.42+flank*.53,11.23+flank*1.69)
+       look.set(.15,1.58,-.2);focal=11
+       mo.root.visible=false
+     }
    }
    if(ending){
      shot='evening'
@@ -400,7 +429,7 @@ export function battlefield(renderer:T.WebGLRenderer){
    prevShot=shot;last=s
    go.lerp(eye,blend);follow.lerp(look,blend)
    camera.position.copy(go)
-   const shake=damage+(cutting?.14*sink:s===2&&v.impact>0?.21*(1-v.impact):0)
+   const shake=damage+(v.burn>1.33&&v.burn<1.71?.16:0)+(cutting?.14*sink:s===2&&v.impact>0?.21*(1-v.impact):0)
    if(shake>0&&traveling)camera.position.x+=Math.sin(t*107)*shake*.52
    camera.lookAt(follow);camera.updateMatrixWorld()
    light.intensity=ending?1.1:2.04

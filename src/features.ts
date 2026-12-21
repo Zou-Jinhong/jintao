@@ -1,7 +1,10 @@
-import {type Loom,type Part,ink,black,hair,bark,copper,gold,lemon,ivory,jade,pearl,rouge,red,cheek,skin,fair,blush,flower} from './loom'
+import {type Mood,type Loom,type Part,ink,black,hair,bark,copper,gold,lemon,ivory,jade,pearl,rouge,red,cheek,skin,fair,blush,flower} from './loom'
 
 export function features(l:Loom,role:Part,row:number,x:number,y:number,t:number,shut:boolean,speech:number,
-                         sorrow:boolean,lower:number,wind:number,shy:boolean,variant=0,playful=false){
+                         sorrow:boolean,lower:number,wind:number,shy:boolean,variant=0,playful=false,mood:Mood='calm'){
+ const startle=mood==='shocked',warm=mood==='smile',firm=mood==='resolve'
+ const down=mood==='grief'||mood==='worry'
+ shy=shy||mood==='bashful'
  const {oval,box,stroke,shape}=l
  const prince=role==='prince',an=role==='an',chen=role==='chen',child=role==='child'
  const mo=role==='festival'||role==='weary'||role==='archer',dance=role==='dancer'
@@ -48,18 +51,20 @@ export function features(l:Loom,role:Part,row:number,x:number,y:number,t:number,
    for(const e of eyes){
      const iris=an?0x379bbe:mo?0x196769:prince?0x96622e:0x664142
      const s=e<f?-1:1
-     const ex=e+(profile?1:0),ey=d+(sorrow?1:0)
+     const ex=e+(profile?1:0),ey=d+(down||shy?1:startle?-1:0)
      const far=angle&&s>0
      const width=far?2:3
-     stroke(shine,woman?1:2,ex-s*width,ey-4-(sorrow?2:0),ex+s,ey-5,ex+s*width,ey-4)
-     if(playful&&child){
+     const brow=ey-4-(startle?2:0)-(speech===2?1:0)
+     stroke(firm?ink:shine,firm||!woman?2:1,ex-s*width,brow+(firm?2:down?-2:0),ex+s,brow-1,ex+s*width,brow+(firm?-2:down?1:0))
+     if(playful&&child||warm&&shut){
        stroke(ink,2,ex-width,ey+1,ex,ey-1,ex+width,ey+1)
      }else if(shut){
        stroke(ink,2,ex-width,ey,ex-1,ey+1,ex+width,ey)
        box(cheek,ex-2,ey+2,4)
      }else{
        box(0xffe9c6,ex-width,ey-1,width*2+1,5)
-       const a=ex-(profile?1:2)
+       const glance=shy?-1:down&&Math.sin(t*2)>.22?-1:profile||angle?1:Math.round(.78*Math.sin(t*1.4))
+       const a=ex-2+glance
        box(ink,a,ey-1,far?3:4,5)
        box(iris,a,ey+2,far?3:4,2)
        box(black,a+1,ey,2,3)
@@ -67,6 +72,20 @@ export function features(l:Loom,role:Part,row:number,x:number,y:number,t:number,
        if(woman)box(ink,ex-width-1,ey-3,2,2)
        box(ivory,a,ey-1,2,2)
        if(!far)box(an?0xa4edff:mo?pearl:gold,a+2,ey+3)
+       if(startle){
+         box(0xfff2d7,ex-width,ey-1,2*width+1,6)
+         oval(ink,ex,ey+1,far?1:2,2);box(iris,ex-1,ey+2,3);box(ivory,ex-1,ey,2)
+         stroke(ink,1,ex-width,ey+5,ex,ey+6,ex+width,ey+5)
+       }
+       if(down||firm||shy){
+         box(skin,ex-width-1,ey-3,width*2+3,3)
+         stroke(ink,2,ex-s*width,ey+(firm?2:0),ex+s*width,ey+(firm?-1:1))
+       }
+       if(warm)stroke(cheek,2,ex-width,ey+4,ex,ey+3,ex+width,ey+4)
+       if(mood==='grief'&&!shut){
+         box(0xc9ece4,ex-2,ey+4,4)
+         box(0xfff7dc,ex+s,ey+4,1,2)
+       }
      }
      if(woman||shy||child)box(shy?0xe46650:blush,ex-width-1,ey+5,width+2,1)
      if(shy)for(let i=-2;i<3;i+=2)box(blush,ex+i,ey+6,1,2)
@@ -83,6 +102,18 @@ export function features(l:Loom,role:Part,row:number,x:number,y:number,t:number,
    box(0x873835,lip-2,d+9,4,1+speech)
    if(speech>0)box(0xf58068,lip-1,d+9+speech,2)
    if(woman)box(0xdf7357,lip-1,d+10+speech,2)
+   if(warm||shy){
+     stroke(0x973330,1,lip-4,d+8,lip-2,d+10,lip+2,d+10,lip+4,d+8)
+     if(speech>0)box(ivory,lip-2,d+9,5)
+   }else if(startle){
+     oval(0x742337,lip,d+10,2,1+Math.max(1,speech))
+     box(0xe8776b,lip-1,d+11,3)
+   }else if(firm){
+     stroke(ink,1,lip-4,d+10,lip-2,d+9,lip+3,d+9)
+     if(speech>0)box(ivory,lip-2,d+10,5)
+   }else if(down){
+     stroke(0x83343a,1,lip-3,d+10,lip-1,d+9,lip+2,d+9,lip+3,d+10)
+   }
    if(playful){
      stroke(ink,2,lip-5,d+7,lip-3,d+9,lip+3,d+9,lip+5,d+7)
      box(rouge,lip-3,d+9,7,3)
@@ -159,20 +190,26 @@ export function features(l:Loom,role:Part,row:number,x:number,y:number,t:number,
      stroke(0x942339,3,x-16,y-10,x-3,y-16,x+11,y-13)
      oval(gold,x-14,y-10,3,3);box(jade,x-15,y-11,2,3)
    }
- }else if(role==='local'||role==='drummer'){
+ }else if(role==='local'||role==='drummer'||role==='handler'){
    if(variant===0&&role==='local'){
      shape(ink,x-24,y-7,x-23,y-12,x-7,y-23,x+4,y-24,x+22,y-13,x+25,y-7)
      shape(copper,x-23,y-9,x-5,y-22,x+4,y-22,x+23,y-9)
      for(let i=0;i<5;i++)box(gold,x-19+i*3,y-11-i*2,38-i*6,1)
      box(0xffce75,x-21,y-10,43)
    }else{
-     const cloth=role==='drummer'?0xb72819:variant===1?0x1c6168:variant===2?0x7d3643:0x273150
+     const cloth=role==='handler'?0x156263:role==='drummer'?0xb72819:variant===1?0x1c6168:variant===2?0x7d3643:0x273150
      oval(ink,x,y-15,15,10)
      oval(cloth,x,y-16,13,8)
      stroke(ink,7,x-17,y-8,x+16,y-10)
      stroke(cloth,5,x-17,y-9,x+15,y-11)
      stroke(variant===1?0x79b2a3:gold,2,x-16,y-8,x+16,y-11)
      stroke(cloth,3,x-15,y-8,x-20,y,x-24,y+wind)
+     if(role==='handler'){
+       oval(rouge,x-4,y-25,6,5);oval(red,x-4,y-26,5,4)
+       stroke(gold,2,x-7,y-27,x-2,y-28)
+       stroke(rouge,4,x-15,y-9,x-21,y-4,x-26,y+wind+5)
+       oval(gold,x+1,y-11,4,4);box(jade,x,y-13,3,4)
+     }
      if(role==='drummer')box(gold,x-2,y-15,4,6)
    }
    if(!back&&role==='local'&&variant===2){

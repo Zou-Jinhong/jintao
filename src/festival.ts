@@ -22,7 +22,7 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
  const script=by('script'),action=by('talk'),caption=by('caption'),guide=by('objective')
  let mode:'street'|'parade'|'alarm'|'run'|'gate'='street'
  let timer=0,t=0,stage=0,breath=100,gift=false,homecoming=false,beat=-1
- let leaving=false
+ let leaving=false,watching=0
  let after=()=>{},lines:Line[]=[],read=-1
  const points=[
    {x:2.4,z:21.62,name:'街口的拒马'},
@@ -57,7 +57,7 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
    }
  }
  function reset(at=1){
-   leaving=false;atCounter=false;offering=false;hero.root.visible=prince.root.visible=true;prince.carry(false);stage=t=timer=0;homecoming=false;mode='street';beat=-1;gift=false;gait.reset();escort.reset()
+   leaving=false;watching=0;atCounter=false;offering=false;hero.root.visible=prince.root.visible=true;prince.carry(false);stage=t=timer=0;homecoming=false;mode='street';beat=-1;gift=false;gait.reset();escort.reset()
    pos.set(0,.08,25.65);friend.set(1.2,.08,25.12)
    camera.position.set(0,6.2,35.7)
    score('street');renderer.shadowMap.needsUpdate=true
@@ -117,6 +117,27 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
     case 3:mode='parade';timer=0;beat=-1;score('dance')
      pos.set(-.57,.1,-8);friend.set(.78,.1,-8);gait.reset();break
    }
+ }
+ function watch(choice:number){
+   path.watch=choice;watching=choice
+   const ball:Line[]=[
+     ['狮子郎','看球！'],
+     ['莫潘','黄狮还没抬头，你怎么敢把手伸到它嘴边？'],
+     ['狮子郎','姑娘看错啦。它看球，我看它的脚。后爪落下，前爪才腾得出来。'],
+     ['莫潘 · 心声','他把绣球往身后一藏。另一人退了一小步，恰好让出狮头扫过的地方。要是挤散了，我也得这样跟住伊嗣。']
+   ]
+   const drum:Line[]=[
+     ['莫潘','嘘。听，鼓声歇了。'],
+     ['伊嗣','你还在算？'],
+     ['莫潘','青狮慢半步，赤狮慢一拍。它们是轮着换气的。你听，两声鼓中间，有一声很轻的“嗤”。'],
+     ['莫潘 · 心声','那一下轻得很。只有把前面几声都记住了，才能听清这点空隙。']
+   ]
+   say(choice===1?ball:drum,()=>{
+     watching=0
+     say([['伊嗣','莫潘，我有一件事要告诉你。镜塔里传来消息，说——']],()=>{
+       mode='alarm';timer=0;beat=-1;score('alarm')
+     })
+   })
  }
  function checkpoint(){
     save(5);gait.reset()
@@ -236,15 +257,18 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
       const tick=Math.floor(timer*(panic?6:2))
       if(beat!==tick&&(!speaking||!panic)){
         beat=tick
-        festivalBeat(tick,panic)
+        if(watching===2&&tick%4===3)note(340,.26,.027,0,86)
+        else if(watching!==2||read>0)festivalBeat(tick,panic)
       }
       if(!speaking){
         caption.hidden=false
-        caption.textContent=panic?'咚。咚咚。咚咚咚。':timer<2.3?'岁丰仍节俭，时泰更销兵。':'圣念长如此，何忧不太平。'
-        if(!panic&&timer>5.3)say([
+        caption.textContent=panic?'咚。咚咚。咚咚咚。':timer<3.72?'岁丰仍节俭，时泰更销兵。':'圣念长如此，何忧不太平。'
+        if(!panic&&timer>7.34)say([
            ['伊嗣','这就是凉州的五方狮子舞。每一头，都有十二台岚气热机，照着事先编好的经纬听鼓起舞。'],
-           ['伊嗣','莫潘，我有一件事要告诉你。镜塔里传来消息，说——']
-        ],()=>{mode='alarm';timer=0;score('alarm')})
+           ['伊嗣','从前，每头狮子底下得藏十二个人。换成机械，才舞得这样齐整。']
+        ],()=>choose('五方狮子舞','绣球离手的一瞬间，黄狮跃了起来。两边的狮子却迟了一步。',[
+          ['跟着绣球看 · 辨步法',()=>watch(1)],['静听鼓声 · 记间隙',()=>watch(2)]
+        ]))
         if(panic&&timer>1.95)say([['伊嗣','我们走！'],['莫潘 · 心声','他的手死死钳住了我的手腕。四面都是人。只有这一点力气，始终朝着同一个方向。']],()=>choose('狮变 · 跟紧伊嗣','往画面下方跑，用左右方向调整。别让两人之间的金线拉得太长。',[['抓住他的手',checkpoint]]))
       }
    }else if(run&&!speaking){
@@ -252,8 +276,8 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
      const push=Math.sin(timer*2.7)*.085+Math.sin(timer*4.1)*.055
      gait.step(pos,ax+push,az,dt,(x,z)=>Math.abs(x)<3.95&&z>=-9&&z<15.6&&z<friend.z-1.08,5.2)
      const gap=pos.distanceTo(friend)
-     breath=clamp(breath+dt*(gap>2.55?-28:5),0,100)
-     message='↓ 跟紧伊嗣　·　出口 '+Math.max(0,Math.ceil(14-pos.z))+' 米　·　气力 '+Math.ceil(breath)
+     breath=clamp(breath+dt*(gap>2.55?(path.watch===1?-19:-28):5),0,100)
+     message=(path.watch===1?'辨步　':'')+'↓ 跟紧伊嗣　·　出口 '+Math.max(0,Math.ceil(14-pos.z))+' 米　·　气力 '+Math.ceil(breath)
      if(pos.z>=14&&breath>0){gate();return}
      else if(breath<=0||timer>9.8)choose('人潮','掌心一空。人群又把我推回原处。',[['重新抓住他的手',checkpoint],['跟随伊嗣离开',gate]])
    }
@@ -286,13 +310,13 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
    const ready=steady.matches?1:T.MathUtils.smoothstep(pause,0,.56)
    const speakingMo=who==='莫潘'&&!by('more').hidden&&!(opening&&read===2)&&!(stage===0&&read===0&&lines.length===7)
    hero.pose(speaking?listen?6:alarm?5:towards:show?3:gait.face,speaking||show?0:gait.frame,{
-     t,age:pause,cycle:gait.cycle,talking:speakingMo,grief:panic||regret,run,
+     t,age:pause,mood:alarm?'shocked':panic||regret?'worry':presenting||opening&&read===2?'bashful':show||listen?'smile':withdraw?'worry':'calm',cycle:gait.cycle,talking:speakingMo,grief:panic||regret,run,
      action:presenting?'give':withdraw?'tug':headDown?'lower':alarm?'reach':speakingMo&&street?'heart':gateScene&&read===0?'heart':'idle',
      amount:presenting||withdraw?ready:undefined
    })
    if(mode==='street'&&escort.gait.moving)prince.pose(escort.gait.face,escort.gait.frame,{t,cycle:escort.gait.cycle})
    else prince.pose(listen?6:alarm?4:gateScene&&!parting&&read===4?3:speaking?right?1:2:run?0:3,run&&!speaking?1+Math.floor(timer*14)%8:0,{
-     t,age:pause,cycle:run?(timer*1.84)%1:0,talking:who==='伊嗣'&&!(gateScene&&read===8),grief:panic||regret,run,
+     t,age:pause,mood:alarm?'resolve':panic?'grief':regret?'worry':opening&&read===1?'bashful':presenting?'shocked':show||listen?'smile':'calm',cycle:run?(timer*1.84)%1:0,talking:who==='伊嗣'&&!(gateScene&&read===8),grief:panic||regret,run,
      action:presenting?'take':offering||regret&&read===2||gateScene&&read===8?'lower':
        alarm||withdraw?'reach':listen?'point':opening&&read===1?'shy':who==='伊嗣'&&street?'heart':'idle',
      amount:presenting?T.MathUtils.smoothstep(pause,.24,.74):undefined
@@ -301,7 +325,8 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
    const detailCart=lane()&&speaking&&read===0&&!by('more').hidden
    const close=speaking&&mode==='street'&&!lane()
    const paying=atCounter&&speaking&&read===0
-   animate(t,show?timer:-1,run?timer:-1,panic,mode==='gate',close,paying?pause:-1)
+   const detail=mode==='parade'&&((timer>=1.88&&timer<3.92&&!steady.matches)||watching===2)
+   animate(t,show?timer:-1,run?timer:-1,panic,mode==='gate',close,paying?pause:-1,detail)
    if(paying){
      by('destination').hidden=true
      hero.root.visible=prince.root.visible=false
@@ -342,7 +367,6 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
      film(renderer,scene,leadCamera,2.24,3.01,1.19)
      return
    }
-   const detail=mode==='parade'&&timer>=1.88&&timer<3.92&&!steady.matches
    if(show)caption.dataset.shot=detail?'lead':'group'
    hero.root.visible=!detail
    prince.root.visible=!detail&&!(parting&&path.leave)
@@ -369,12 +393,23 @@ export function festival(renderer:T.WebGLRenderer,sand:T.Texture,defend:(leave:b
      film(renderer,scene,leadCamera,range-.94,range+1,3.9,panic?1:0)
      return
    }
-   if(detail){
+   if(watching===2){
+     const sweep=steady.matches?0:.46*Math.sin(timer)
+     leadCamera.position.set(-4.68,2.63,-6.83+sweep)
+     leadCamera.lookAt(-.73,1.17,-12.82)
+     film(renderer,scene,leadCamera,5.74,7.83,4.6)
+   }
+   else if(watching===1){
+     hero.root.visible=prince.root.visible=false
+     leadCamera.position.set(steady.matches?0:-.64*Math.cos(timer*1.57),2.43,-2.59)
+     leadCamera.lookAt(0,1.19,-11.68);film(renderer,scene,leadCamera,7.1,10.39,4.5)
+   }
+   else if(detail){
      const u=T.MathUtils.smoothstep(timer,1.88,3.92)
      const z=-17.22+Math.min(4.38,timer*1.14)
-     leadCamera.position.set(-2.65+3.37*u,2.36+.38*u,z+7.95+.36*u)
-     leadCamera.lookAt(0,1.83,z+.87)
-     film(renderer,scene,leadCamera,4.6,8,6)
+     leadCamera.position.set(-4.34+4.31*u,2.63+.44*u,z+8.34+.36*u)
+     leadCamera.lookAt(-.59,1.73,z+.87)
+     film(renderer,scene,leadCamera,5.45,8.84,6)
    }
    else if(show)film(renderer,scene,camera,9,15.9,6,panic?1:0)
    else if(close)film(renderer,scene,camera,5.75,8.85,5.8)

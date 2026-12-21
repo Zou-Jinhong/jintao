@@ -81,9 +81,10 @@ export type Loom=ReturnType<typeof loom>
 export const ink=0x21172b,black=0x141323,hair=0x392036,bark=0x6a3741,copper=0xb96338,gold=0xf4b74c,lemon=0xffe99d,
   ivory=0xfff2ca,jade=0x31ccb0,pearl=0xa6f7d7,rouge=0xae2132,red=0xf13e26,
   cheek=0xe48663,skin=0xffbc86,fair=0xffd6a1,blush=0xf27968
-export type Part='archer'|'festival'|'prince'|'an'|'chen'|'weary'|'mana'|'mother'|'child'|'dancer'|'woman'|'local'|'guard'|'drummer'
-export type Action='idle'|'lower'|'give'|'take'|'heart'|'reach'|'point'|'draw'|'lift'|'brace'|'cover'|'kneel'|'sit'|'mourn'|'look'|'lie'|'prayer'|'shy'|'dance'|'tug'|'tease'|'laugh'|'adjust'|'unstring'|'lead'
-export type Acting={t:number,cycle?:number,age?:number,talking?:boolean,action?:Action,run?:boolean,grief?:boolean,closed?:boolean,silent?:boolean,amount?:number}
+export type Part='archer'|'festival'|'prince'|'an'|'chen'|'weary'|'mana'|'mother'|'child'|'dancer'|'woman'|'local'|'guard'|'drummer'|'handler'
+export type Action='idle'|'lower'|'give'|'take'|'heart'|'reach'|'point'|'draw'|'lift'|'brace'|'cover'|'kneel'|'sit'|'mourn'|'look'|'lie'|'prayer'|'shy'|'dance'|'tug'|'tease'|'laugh'|'adjust'|'unstring'|'lead'|'guide'
+export type Mood='calm'|'smile'|'shocked'|'resolve'|'worry'|'grief'|'bashful'
+export type Acting={mood?:Mood,t:number,cycle?:number,age?:number,talking?:boolean,action?:Action,run?:boolean,grief?:boolean,closed?:boolean,silent?:boolean,amount?:number}
 export function flower(l:Loom,x:number,y:number,white=false){
  for(const [i,j] of [[0,-4],[4,-1],[-4,-1],[2,3],[-2,3]]){
    l.oval(white?0x84657b:0x811833,x+i,y+j,3,3)
