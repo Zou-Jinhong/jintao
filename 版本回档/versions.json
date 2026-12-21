@@ -1,0 +1,138 @@
+[
+  {
+    "n": 12,
+    "tag": "v0.12.0",
+    "title": "五方狮子舞与两次接应",
+    "summary": "狮子郎引球，听鼓辨步。城头与断墙两场接应战。",
+    "commit": "40f5393d7ce6d8cdd06bfa16a240ae1428a1fb62",
+    "date": "2026-12-21",
+    "source": "原包",
+    "files": {
+      "金桃·人物动作鉴赏.html": "82615d187438ecb32146beeb40d77425e251de433b15f8f02a98993100272bfc",
+      "金桃·凉州之战.html": "6186f3686dbf4f4977c59da5ce51a46eacf10f9429a1abc8f4c5f26f51489e8b",
+      "金桃·造型鉴赏.html": "c1176fca2801f967280565bf3b12385160f5aab55a926c51b8c0b3f8d55e860b"
+    }
+  },
+  {
+    "n": 11,
+    "tag": "v0.11.0",
+    "title": "收弓赴约",
+    "summary": "银梅步摇、镜前梳妆与楼下相见，行记逐句续玩。",
+    "commit": "ac6c1b55689cde93940c395e7f2eb5e635c11e63",
+    "date": "2026-12-21",
+    "source": "原包",
+    "files": {
+      "金桃·人物动作鉴赏.html": "458d5737da125e3eb3afc267f294ffc3a7e33e58a146847d261612b88aaa5abd",
+      "金桃·凉州之战.html": "bd5ffeb8bc4655b75cb87f135b41fe109353ef681d2d228dddc404bcb7498f12"
+    }
+  },
+  {
+    "n": 10,
+    "tag": "v0.10.0",
+    "title": "人物与镜头",
+    "summary": "八向步态、角色神情、市城与守城分镜。",
+    "commit": "369491fa160f1ad5d2c1258df2e3c2e6ac546606",
+    "date": "2026-12-21",
+    "source": "原包",
+    "files": {
+      "金桃·人物动作鉴赏.html": "42e2c551c34ebde5955eb103471f5c9c5e62fe7eba3aa412d050c9ebd7491bda",
+      "金桃·凉州之战.html": "fa785ac88e12b71414eee1e8ef99f6ec8cb6cff360e271d526c39c9c45678564"
+    }
+  },
+  {
+    "n": 9,
+    "tag": "v0.9.0",
+    "title": "凉州行记",
+    "summary": "算房校弩、支巷帮忙与三枚书签。",
+    "commit": "fe991379b8356f814c4da3abcd7271dcb455896b",
+    "date": "2026-12-21",
+    "source": "重建",
+    "files": {
+      "金桃·凉州之战.html": "b254ba932be91abfe5b3be83203335bf567baeae8e74a3642c558110841f800b"
+    }
+  },
+  {
+    "n": 8,
+    "tag": "v0.8.0",
+    "title": "赠刀与狮舞",
+    "summary": "青鞘匕首、武具摊，五方狮舞与鼓手。",
+    "commit": "875eea7103c903966416566b8e392c9520790bfd",
+    "date": "2026-12-21",
+    "source": "重建",
+    "files": {
+      "金桃·凉州之战.html": "f55aa7380b3073dcb2293128b6db060d1e2da2ef3ea96e97562a97daa5ce86e8"
+    }
+  },
+  {
+    "n": 7,
+    "tag": "v0.7.0",
+    "title": "凉州光影",
+    "summary": "景深、辉光、烟火与轻量画面。",
+    "commit": "23d09b8e7893a8434b4085cd5d1598ed5fd9cea5",
+    "date": "2026-12-20",
+    "source": "重建",
+    "files": {
+      "金桃·凉州之战.html": "c44e519273642cd4739ecfc4a77600c188e02244050b44561d014c9fda9251b6"
+    }
+  },
+  {
+    "n": 6,
+    "tag": "v0.6.0",
+    "title": "小院与城防",
+    "summary": "重制小院，细化街市、五狮、金甲与城防。",
+    "commit": "0f5a190c028fb2b20ffdec198660f44c683ea5a5",
+    "date": "2026-12-19",
+    "source": "重建",
+    "files": {
+      "金桃·凉州之战.html": "eeadbfc1ccb6852a3ed3b02c00b150040ad219dbef31b888967c8f3411fcd927"
+    }
+  },
+  {
+    "n": 5,
+    "tag": "v0.5.0",
+    "title": "傀儡冲锋",
+    "summary": "舞狮和市城重制，战马步态与战后对视。",
+    "commit": "d0e3f3bc070d533fc3015a51dfeeba5c259083bd",
+    "date": "2026-12-19",
+    "source": "重建",
+    "files": {
+      "金桃·凉州之战.html": "182c2ad1f8faeaa54a87c2e6b362dda0530bb3103e5adbfba6fb737402e07e3d"
+    }
+  },
+  {
+    "n": 3,
+    "tag": "v0.3.0",
+    "title": "算城守卫",
+    "summary": "独立跟随动作，串联八段守城战与结尾。",
+    "commit": "7ceb73fb1b7582e6f4f8ed3a38dae7e307813172",
+    "date": "2026-12-19",
+    "source": "重建",
+    "files": {
+      "金桃·凉州之战.html": "8ce41c49c51ce97d31a5a06dbf6fd6234eb156c92ce49f4819173cb6269c9e1a"
+    }
+  },
+  {
+    "n": 2,
+    "tag": "v0.2.0",
+    "title": "市城庆典",
+    "summary": "连续移动、狮变奔逃与胡城去留。",
+    "commit": "a5574b972e573f6c1b19ce2a3f5ad2b893682dd3",
+    "date": "2026-12-19",
+    "source": "重建",
+    "files": {
+      "金桃·凉州之战.html": "2911685710140fcde2aed49296dd67efc50dbd7d23cf5676b2714c146d9bab66"
+    }
+  },
+  {
+    "n": 1,
+    "tag": "v0.1.0",
+    "title": "阿了家小院",
+    "summary": "最早的六箭练习，试一试长弰弓。",
+    "commit": "8d53b57d0c9e62c68843222f51c5ab7b347b6d02",
+    "date": "2026-12-19",
+    "source": "重建",
+    "files": {
+      "金桃·凉州之战.html": "8ac0a1fda05fd0c3badb5e73db4bea0cffecd898d3f68bcb958411d0d918a2ba"
+    }
+  }
+]
