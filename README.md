@@ -2,6 +2,8 @@
 
 在线试玩：[GitHub Pages](https://zou-jinhong.github.io/jintao/)（v0.12.0）。将此链接发给其他人即可在浏览器中游玩。`main` 分支更新后，GitHub Actions 会运行测试、构建并自动发布。
 
+`jintao.rth1.xyz` 使用 `deploy/retiehe/index.html` 作为入口，嵌入上面的 GitHub Pages 游戏。热铁盒免费账号限制单个文件大小及 HTML 内嵌资源，故游戏文件由 GitHub Pages 托管；更新 `main` 后两个网址都会显示新版。
+
 ## 试玩与模型查看
 
 双击项目根目录的 **金桃·凉州之战.html**，用支持 WebGL 2 的 Chrome 或 Edge 打开。文件内置模型、贴图、音乐逻辑和字体，可单独复制、离线运行。根目录的英文 index.html 是开发入口。
