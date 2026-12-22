@@ -4,8 +4,9 @@
   "version": "0.12.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
-    "build": "tsc --noEmit && vite build && node tools/package.mjs",
+    "dev": "node tools/split-yard.mjs && vite --host 127.0.0.1",
+    "build": "node tools/split-yard.mjs && tsc --noEmit && vite build && node tools/package.mjs",
+    "build:host": "node tools/split-yard.mjs && tsc --noEmit && vite build --mode host",
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {

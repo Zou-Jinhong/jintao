@@ -8,7 +8,8 @@ import ground from '../assets/sand.png'
 import {actor} from './actors'
 import {Gait} from './motion'
 import {targetFaces} from './archeryArt'
-import yard from '../assets/yard-v6.gz?url'
+import yardPart1 from '../assets/yard-v6.part1?url'
+import yardPart2 from '../assets/yard-v6.part2?url'
 import {clear,clamp,type Point} from './physics'
 import {makeBow} from './bow'
 const V=T.Vector3
@@ -22,7 +23,15 @@ export async function createYard(canvas:HTMLCanvasElement){
  const animateBow=makeBow(camera)
  const tex=new T.TextureLoader()
  const [sand,model]=await Promise.all([tex.loadAsync(ground),
-   fetch(yard).then(r=>new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(data=>new GLTFLoader().parseAsync(data,''))])
+   Promise.all([yardPart1,yardPart2].map(async url=>{
+     const response=await fetch(url)
+     if(!response.ok)throw new Error(`Unable to load courtyard: ${response.status}`)
+     return new Uint8Array(await response.arrayBuffer())
+   })).then(parts=>{
+     const combined=new Uint8Array(parts[0].length+parts[1].length)
+     combined.set(parts[0]);combined.set(parts[1],parts[0].length)
+     return new Response(new Blob([combined]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+   }).then(data=>new GLTFLoader().parseAsync(data,''))])
  scene.background=new T.Color('#ffdeb1')
  scene.fog=new T.FogExp2(0xffdfae,.012)
  model.scene.traverse(o=>{
