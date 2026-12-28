@@ -1,8 +1,12 @@
 # 金桃 · 凉州之战
 
-在线试玩：[GitHub Pages](https://zou-jinhong.github.io/jintao/)（v0.12.0）。将此链接发给其他人即可在浏览器中游玩。`main` 分支更新后，GitHub Actions 会运行测试、构建并自动发布。
+[热铁盒试玩](https://jintao.rth1.xyz/) · [GitHub Pages 直达](https://zou-jinhong.github.io/jintao/) · [线上版本](https://zou-jinhong.github.io/jintao/version.json)
 
-`jintao.rth1.xyz` 使用 `deploy/retiehe/index.html` 作为入口，嵌入上面的 GitHub Pages 游戏。热铁盒免费账号限制单个文件大小及 HTML 内嵌资源，故游戏文件由 GitHub Pages 托管；更新 `main` 后两个网址都会显示新版。
+热铁盒入口 `deploy/retiehe/index.html` 嵌入上面的 Pages 地址。当前发行文件保存在 `site/`，由新版开发工程的 `npm run build:pages` 生成并完成浏览器测试。提交到 main 后，Pages 工作流会校验发行文件并部署。请从实际试玩入口核对版本。
+
+## 历史开发资料（v0.12.0）
+
+根目录的源码、构建命令及下文对应历史版本。线上发布只使用 `site/`。
 
 ## 试玩与模型查看
 
